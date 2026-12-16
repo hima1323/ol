@@ -389,6 +389,8 @@ with tab_sales:
                  title="Fastest-moving categories over the last six months" if not show_all else "All categories",
                  labels={"slope_pct": "Trend slope (% of mean revenue per month)", "category": "", "trend": ""})
     fig.add_vline(x=0, line_color=ui.MUTED)
+    fig.update_yaxes(categoryorder="array", categoryarray=d.category.tolist())  # biggest riser on top
+    fig.update_traces(textposition="outside", cliponaxis=False)
     chart(fig, 24 * len(d) + 110)
     mon = pq("category_monthly")
     cats = sorted(mon.category.unique())

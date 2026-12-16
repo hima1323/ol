@@ -5,6 +5,10 @@ A big data course project on the [Olist Brazilian E-Commerce dataset](https://ww
 Structured Streaming into a Delta Lake (bronze → silver → gold), analysed with SparkSQL, MongoDB and
 Spark MLlib, and shown on a Streamlit + Plotly dashboard.
 
+**Live dashboard:** https://olist-bigdata.streamlit.app
+
+![Dashboard charts: revenue map, monthly revenue, category trends, reviews, recovery and optimisation](docs/dashboard_preview.png)
+
 ```
            CSV (Olist) ──► Lab 2 ETL ──► Parquet ──► SparkSQL / trends / K-means (Lab 2, 3)
                                             └──────► MongoDB reviews: CRUD + aggregation (Lab 3)
