@@ -49,6 +49,12 @@ h1, h2, h3 {letter-spacing: -0.01em;}
 .section-note {color: #475569; font-size: 0.92rem; margin: -6px 0 10px 0;}
 .stTabs [data-baseweb="tab-list"] {gap: 4px;}
 .stTabs [data-baseweb="tab"] {padding: 8px 14px; border-radius: 8px 8px 0 0; font-weight: 500;}
+.seg {background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:14px 16px; height:100%;
+  box-shadow:0 1px 2px rgba(15,23,42,0.04);}
+.seg .name {font-weight:600; color:#0F172A; font-size:0.95rem;}
+.seg .big {font-size:1.5rem; font-weight:650; color:#1D4ED8; margin:2px 0;}
+.seg .sub {color:#475569; font-size:0.82rem;}
+.seg .act {color:#1E293B; font-size:0.85rem; margin-top:8px; border-top:1px dashed #CBD5E1; padding-top:8px;}
 footer {visibility: hidden;}
 </style>
 """
@@ -86,3 +92,9 @@ def brl(x, digits=0):
     if x >= 1e4 and digits == 0:
         return f"R$ {x / 1e3:,.1f}k"
     return f"R$ {x:,.{digits}f}"
+
+
+def segment_card(name, big, share, stats, action):
+    st.markdown(f'<div class="seg"><div class="name">{name}</div><div class="big">{big}</div>'
+                f'<div class="sub">{share}</div><div class="sub">{stats}</div>'
+                f'<div class="act">{action}</div></div>', unsafe_allow_html=True)

@@ -238,6 +238,37 @@ with tab_sales:
         with r:
             chart(fig, 380)
 
+    st.markdown("#### How customers pay")
+    pay = jload("sql/payment_mix.json")
+    l, r = st.columns([2, 3], gap="large")
+    if not pay.empty:
+        pay = pay.assign(method=pay.payment_type.str.replace("_", " ").str.capitalize())
+        fig = px.pie(pay, names="method", values="value", hole=0.6, title="Share of payment value")
+        fig.update_traces(textinfo="percent+label", showlegend=False)
+        with l:
+            chart(fig, 340)
+        with r:
+            st.dataframe(pay[["method", "payments", "value", "avg_installments"]], hide_index=True, width="stretch",
+                         column_config={
+                             "method": "Method",
+                             "payments": st.column_config.NumberColumn("Payments", format="%d"),
+                             "value": st.column_config.NumberColumn("Value", format="R$ %.0f"),
+                             "avg_installments": st.column_config.NumberColumn("Avg instalments", format="%.1f"),
+                         })
+            ui.insight("<b>Cards carry the business.</b> Credit cards pay for about 78% of the value, "
+                       "usually split into 3 to 4 instalments; boleto (bank slip) is the main alternative.")
+
+    sellers = jload("sql/top_sellers_per_state.json")
+    if not sellers.empty:
+        st.markdown("#### Top seller in each of the 10 biggest seller states")
+        ui.note("SparkSQL window function: RANK() over revenue, partitioned by seller state.")
+        s = sellers.assign(seller=sellers.seller_id.str[:8] + "…").sort_values("revenue", ascending=False)
+        fig = px.bar(s, x="revenue", y="state", orientation="h", text="seller", hover_data=["seller_id"],
+                     labels={"revenue": "Revenue (R$)", "state": ""})
+        fig.update_yaxes(autorange="reversed")
+        fig.update_traces(textposition="inside", insidetextanchor="start", marker_color=ui.PALETTE[2])
+        chart(fig, 360)
+
     st.markdown("#### Category trend detection")
     ui.note("Spark fits a linear slope to each category's revenue over the last six months; "
             "a slope above +5% of mean monthly revenue counts as rising, below -5% as falling.")
@@ -264,27 +295,57 @@ with tab_sales:
 with tab_cust:
     ui.note("Spark MLlib K-means on recency, frequency and monetary value (RFM), standardised; k=5 chosen by silhouette score.")
     prof = jload("cluster_profiles.json")
-    st.dataframe(prof.drop(columns=["cluster"]), width="stretch", hide_index=True, column_config={
-        "segment": st.column_config.TextColumn("Segment"),
-        "customers": st.column_config.NumberColumn("Customers", format="%d"),
-        "recency": st.column_config.NumberColumn("Days since last order", format="%.0f"),
-        "frequency": st.column_config.NumberColumn("Orders per customer", format="%.1f"),
-        "monetary": st.column_config.NumberColumn("Total spend", format="R$ %.2f"),
-    })
+    ACTIONS = {"Recent one-timers": "Send a second-order coupon while they still remember the shop.",
+               "Lapsed one-timers": "Win-back campaign; many may never return.",
+               "Big spenders": "High basket value: premium picks and free shipping.",
+               "Repeat buyers": "Already returning: loyalty points to make it a habit.",
+               "Loyal (3+ orders)": "Best customers: early access and personal thanks."}
+    total_c = int(prof.customers.sum())
+    cards = st.columns(len(prof))
+    for col, (_, p) in zip(cards, prof.sort_values("customers", ascending=False).iterrows()):
+        with col:
+            ui.segment_card(p.segment, f"{p.customers:,}", f"{p.customers / total_c:.1%} of customers",
+                            f"{p.frequency:.1f} orders · {ui.brl(p.monetary, 0)} spent · {p.recency:.0f} days ago",
+                            ACTIONS.get(p.segment, ""))
+    with st.expander("Segment profiles as a table"):
+        st.dataframe(prof.drop(columns=["cluster"]), width="stretch", hide_index=True, column_config={
+            "segment": st.column_config.TextColumn("Segment"),
+            "customers": st.column_config.NumberColumn("Customers", format="%d"),
+            "recency": st.column_config.NumberColumn("Days since last order", format="%.0f"),
+            "frequency": st.column_config.NumberColumn("Orders per customer", format="%.1f"),
+            "monetary": st.column_config.NumberColumn("Total spend", format="R$ %.2f"),
+        })
+    SEG_COLORS = dict(zip(prof.sort_values("customers", ascending=False).segment, ui.PALETTE))
     l, r = st.columns(2, gap="large")
     sizes = pq("segment_sizes")
     with l:
-        chart(px.pie(sizes, names="segment", values="customers", title="Customers per segment", hole=0.55), 400)
+        chart(px.pie(sizes, names="segment", values="customers", title="Customers per segment", hole=0.55,
+                     color="segment", color_discrete_map=SEG_COLORS), 400)
     smp = pq("segments_sample")
     smp = smp[smp.state.isin(states)]
     with r:
-        chart(px.scatter(smp, x="recency", y="monetary", color="segment", log_y=True, opacity=0.55,
+        chart(px.scatter(smp, x="recency", y="monetary", color="segment", color_discrete_map=SEG_COLORS, log_y=True, opacity=0.55,
                          title="Recency vs spend (4,000-customer sample)", hover_data=["frequency", "state"],
                          labels={"recency": "Days since last order", "monetary": "Total spend (R$, log)"}), 400)
 
 # ---------- reviews ----------
 with tab_rev:
     ui.note("Aggregation pipelines run on the MongoDB reviews collection (lab 3).")
+    mr = jload("mongo/monthly_reviews.json")
+    if not mr.empty:
+        mr = mr[mr.month >= "2017-01"]
+        from plotly.subplots import make_subplots
+        fig = make_subplots(specs=[[{"secondary_y": True}]])
+        fig.add_bar(x=mr.month, y=mr.reviews, name="Reviews", marker_color="#BFDBFE")
+        fig.add_scatter(x=mr.month, y=mr.avg_score, name="Average stars", mode="lines+markers",
+                        line=dict(color=ui.ACCENT, width=3), secondary_y=True)
+        fig.update_layout(title="Reviews per month and average score")
+        fig.update_yaxes(title_text="Reviews", secondary_y=False)
+        fig.update_yaxes(title_text="Average stars", range=[3, 5], secondary_y=True, showgrid=False)
+        chart(fig, 340)
+        worst = mr.loc[mr.avg_score.idxmin()]
+        ui.insight(f"<b>The weakest month was {pd.Timestamp(worst.month).strftime('%B %Y')}</b> at "
+                   f"{worst.avg_score:.2f} stars, while review volume stayed near its peak.")
     l, r = st.columns(2, gap="large")
     if not dist.empty:
         with l:
