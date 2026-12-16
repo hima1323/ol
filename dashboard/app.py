@@ -430,6 +430,9 @@ with tab_cust:
             ui.segment_card(p.segment, f"{p.customers:,}", f"{p.customers / total_c:.1%} of customers",
                             f"{p.frequency:.1f} orders · {ui.brl(p.monetary, 0)} spent · {p.recency:.0f} days ago",
                             ACTIONS.get(p.segment, ""))
+    repeat = prof.loc[prof.frequency >= 2, "customers"].sum() / total_c
+    ui.insight(f"<b>Only {repeat:.1%} of customers ever came back.</b> Growth here depends on a second order: "
+               "the two one-time groups are the biggest lever.")
     with st.expander("Segment profiles as a table"):
         st.dataframe(prof.drop(columns=["cluster"]), width="stretch", hide_index=True, column_config={
             "segment": st.column_config.TextColumn("Segment"),
@@ -488,6 +491,10 @@ with tab_rev:
         fig.update_traces(texttemplate="%{text:.0f}%", textposition="outside", marker_color=ui.NEUTRAL)
         with r:
             chart(fig, ui.H_SM)
+        lo, hi = cr.loc[cr.score == 1, "comment_pct"], cr.loc[cr.score == 5, "comment_pct"]
+        if len(lo) and len(hi):
+            ui.insight(f"<b>Unhappy customers explain themselves.</b> {lo.iloc[0]:.0f}% of 1-star reviews carry a "
+                       f"comment, against {hi.iloc[0]:.0f}% of 5-star ones, so the text is where the complaints are.")
     sc = jload("mongo/score_by_category.json")
     if not sc.empty:
         both = pd.concat([sc.head(8).assign(group="Lowest rated"), sc.tail(8).assign(group="Highest rated")])
