@@ -3,10 +3,13 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
-# Colour-blind-safe palette (Okabe-Ito based), one accent used consistently.
+# Design tokens. Every chart colour has at least 3:1 contrast on white (WCAG 1.4.11),
+# blue/orange carry the main contrast so the pairs stay distinct for colour-blind readers.
 ACCENT = "#2563EB"
-PALETTE = ["#2563EB", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#06B6D4", "#64748B", "#EC4899"]
-TREND = {"rising": "#2563EB", "stable": "#94A3B8", "falling": "#F59E0B"}
+WARN = "#D97706"
+NEUTRAL = "#64748B"
+PALETTE = [ACCENT, WARN, "#059669", "#7C3AED", "#DC2626", "#0891B2", "#475569", "#DB2777"]
+TREND = {"rising": ACCENT, "stable": NEUTRAL, "falling": WARN}
 INK, MUTED, GRID = "#0F172A", "#64748B", "#E2E8F0"
 
 
@@ -32,6 +35,8 @@ CSS = """
 <style>
 .block-container {padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1400px;}
 h1, h2, h3 {letter-spacing: -0.01em;}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 12px;}
+*:focus-visible {outline: 2px solid #2563EB !important; outline-offset: 2px;}
 [data-testid="stMetric"] {
   background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px;
   padding: 14px 16px; box-shadow: 0 1px 2px rgba(15,23,42,0.04);

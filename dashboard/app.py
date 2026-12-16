@@ -68,9 +68,11 @@ def live_tables():
 
 
 def chart(fig, height=None):
+    """Every chart sits in its own bordered card, like a tile on a BI dashboard."""
     if height:
         fig.update_layout(height=height)
-    st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
 
 
 # ---------- headline numbers ----------
@@ -112,12 +114,21 @@ tab_over, tab_live, tab_sales, tab_cust, tab_rev, tab_ops = st.tabs(
 
 # ---------- overview ----------
 with tab_over:
+    gm = jload("sql/monthly_gmv.json")
+    gm = gm[(gm.order_month >= "2017-01") & (gm.order_month <= "2018-08")] if not gm.empty else gm
+    mrv = jload("mongo/monthly_reviews.json")
+    mrv = mrv[mrv.month >= "2017-01"] if not mrv.empty else mrv
+    spark = lambda df, col: df[col].tolist() if not df.empty else None
     c = st.columns(5)
-    c[0].metric("Orders processed", f"{N_ORDERS:,}")
-    c[1].metric("Gross merchandise value", ui.brl(GMV))
+    c[0].metric("Orders processed", f"{N_ORDERS:,}", chart_data=spark(gm, "orders"), chart_type="area",
+                help="All orders replayed through Kafka. Sparkline: delivered orders per month, Jan 2017 to Aug 2018.")
+    c[1].metric("Gross merchandise value", ui.brl(GMV), chart_data=spark(gm, "gmv"), chart_type="area",
+                help="Total payment value. Sparkline: monthly GMV.")
     c[2].metric("Average order value", ui.brl(GMV / max(N_ORDERS, 1), 2))
-    c[3].metric("Average review", f"{AVG_SCORE:.2f} / 5" if AVG_SCORE else "–")
-    c[4].metric("Late deliveries", f"{LATE_PCT:.1f}%" if LATE_PCT else "–")
+    c[3].metric("Average review", f"{AVG_SCORE:.2f} / 5" if AVG_SCORE else "–", chart_data=spark(mrv, "avg_score"),
+                help="Mean review score from MongoDB. Sparkline: monthly average.")
+    c[4].metric("Late deliveries", f"{LATE_PCT:.1f}%" if LATE_PCT else "–",
+                help="Share of reviewed orders delivered after the estimated date.")
 
     left, right = st.columns([3, 2], gap="large")
     with left:
@@ -336,7 +347,7 @@ with tab_rev:
         mr = mr[mr.month >= "2017-01"]
         from plotly.subplots import make_subplots
         fig = make_subplots(specs=[[{"secondary_y": True}]])
-        fig.add_bar(x=mr.month, y=mr.reviews, name="Reviews", marker_color="#BFDBFE")
+        fig.add_bar(x=mr.month, y=mr.reviews, name="Reviews", marker_color=ui.NEUTRAL, opacity=0.55)
         fig.add_scatter(x=mr.month, y=mr.avg_score, name="Average stars", mode="lines+markers",
                         line=dict(color=ui.ACCENT, width=3), secondary_y=True)
         fig.update_layout(title="Reviews per month and average score")
@@ -392,7 +403,7 @@ with tab_ops:
         fig = px.bar(d, x="speedup", y="name", orientation="h", text="label", hover_data=["change"],
                      title="How much faster each change made the job",
                      labels={"speedup": "Speed-up (baseline time ÷ optimised time)", "name": ""})
-        fig.update_traces(marker_color=[ui.ACCENT if e == "full pipeline" else "#93C5FD" for e in d.experiment],
+        fig.update_traces(marker_color=[ui.ACCENT if e == "full pipeline" else ui.NEUTRAL for e in d.experiment],
                           textposition="outside")
         fig.add_vline(x=1, line_dash="dot", line_color=ui.MUTED)
         chart(fig, 340)
@@ -420,7 +431,7 @@ with tab_ops:
                               "rows": [rec["rows_at_crash"], w["rows"], n["rows"]],
                               "kind": ["partial", "correct", "wrong"]})
         fig = px.bar(steps, x="step", y="rows", color="kind", text_auto=",",
-                     color_discrete_map={"partial": "#CBD5E1", "correct": ui.ACCENT, "wrong": ui.PALETTE[1]},
+                     color_discrete_map={"partial": ui.NEUTRAL, "correct": ui.ACCENT, "wrong": ui.PALETTE[1]},
                      title="Rows in the Delta sink at each step", labels={"step": "", "rows": "Rows"})
         fig.add_hline(y=w["expected"], line_dash="dash", line_color=ui.MUTED,
                       annotation_text=f"expected {w['expected']:,}", annotation_position="top left")
