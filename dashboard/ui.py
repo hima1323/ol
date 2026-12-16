@@ -1,0 +1,88 @@
+"""Shared look and feel for the dashboard: palette, Plotly template, CSS and formatters."""
+import plotly.graph_objects as go
+import plotly.io as pio
+import streamlit as st
+
+# Colour-blind-safe palette (Okabe-Ito based), one accent used consistently.
+ACCENT = "#2563EB"
+PALETTE = ["#2563EB", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444", "#06B6D4", "#64748B", "#EC4899"]
+TREND = {"rising": "#2563EB", "stable": "#94A3B8", "falling": "#F59E0B"}
+INK, MUTED, GRID = "#0F172A", "#64748B", "#E2E8F0"
+
+
+def register_template():
+    t = go.layout.Template()
+    t.layout = go.Layout(
+        font=dict(family="Inter, Segoe UI, Helvetica, Arial, sans-serif", size=13, color=INK),
+        title=dict(font=dict(size=15, color=INK), x=0, xanchor="left", y=0.97),
+        colorway=PALETTE,
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=10, r=10, t=48, b=10),
+        xaxis=dict(gridcolor=GRID, zeroline=False, linecolor=GRID, title_font=dict(color=MUTED, size=12)),
+        yaxis=dict(gridcolor=GRID, zeroline=False, linecolor=GRID, title_font=dict(color=MUTED, size=12)),
+        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title_text=""),
+        hoverlabel=dict(bgcolor="white", bordercolor=GRID, font=dict(color=INK)),
+        bargap=0.25,
+    )
+    pio.templates["olist"] = t
+    pio.templates.default = "plotly_white+olist"
+
+
+CSS = """
+<style>
+.block-container {padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1400px;}
+h1, h2, h3 {letter-spacing: -0.01em;}
+[data-testid="stMetric"] {
+  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px;
+  padding: 14px 16px; box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+}
+[data-testid="stMetricLabel"] p {color: #475569; font-size: 0.85rem; font-weight: 500;}
+[data-testid="stMetricValue"] {font-size: 1.65rem; font-weight: 650; color: #0F172A;}
+.hero {border-radius: 16px; padding: 22px 26px; margin-bottom: 18px;
+  background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%); border: 1px solid #DBEAFE;}
+.hero h1 {font-size: 1.9rem; margin: 0 0 4px 0; color: #0F172A;}
+.hero p {color: #334155; margin: 0; font-size: 1rem;}
+.pill {display: inline-block; padding: 2px 10px; margin: 8px 6px 0 0; border-radius: 999px;
+  background: #FFFFFF; border: 1px solid #CBD5E1; color: #1E293B; font-size: 0.8rem; font-weight: 500;}
+.insight {border-left: 4px solid #2563EB; background: #F8FAFC; padding: 10px 14px; border-radius: 6px;
+  margin: 4px 0 14px 0; color: #1E293B; font-size: 0.95rem;}
+.section-note {color: #475569; font-size: 0.92rem; margin: -6px 0 10px 0;}
+.stTabs [data-baseweb="tab-list"] {gap: 4px;}
+.stTabs [data-baseweb="tab"] {padding: 8px 14px; border-radius: 8px 8px 0 0; font-weight: 500;}
+footer {visibility: hidden;}
+</style>
+"""
+
+
+def apply():
+    register_template()
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+def hero(title, subtitle, pills):
+    chips = "".join(f'<span class="pill">{p}</span>' for p in pills)
+    st.markdown(f'<div class="hero"><h1>{title}</h1><p>{subtitle}</p>{chips}</div>', unsafe_allow_html=True)
+
+
+def insight(text):
+    st.markdown(f'<div class="insight">{text}</div>', unsafe_allow_html=True)
+
+
+def note(text):
+    st.markdown(f'<div class="section-note">{text}</div>', unsafe_allow_html=True)
+
+
+def pretty(cat):
+    """health_beauty -> Health & beauty"""
+    if not isinstance(cat, str):
+        return cat
+    s = cat.replace("_and_", " & ").replace("_", " ").strip()
+    return s[:1].upper() + s[1:]
+
+
+def brl(x, digits=0):
+    if x >= 1e6:
+        return f"R$ {x / 1e6:,.2f}M"
+    if x >= 1e4 and digits == 0:
+        return f"R$ {x / 1e3:,.1f}k"
+    return f"R$ {x:,.{digits}f}"

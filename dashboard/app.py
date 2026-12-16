@@ -4,17 +4,21 @@ DASH_SOURCE=snapshot (default): reads dashboard/data/ (exported by lab4/export_f
 DASH_SOURCE=live: reads the Delta tables in data/lake/ while lab4/pipeline.py runs,
 refreshing every REFRESH seconds.
 """
-import os, json
+import os, json, sys
 from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import ui  # noqa: E402
+
 SNAP = HERE / "data"
 ROOT = HERE.parent
 LIVE = os.getenv("DASH_SOURCE", "snapshot") == "live"
 REFRESH = int(os.getenv("REFRESH", 5))
+REPO = "https://github.com/hima1323/ol"
 
 STATES = {"AC": (-9.97, -67.81), "AL": (-9.67, -35.74), "AP": (0.03, -51.07), "AM": (-3.12, -60.02),
           "BA": (-12.97, -38.50), "CE": (-3.73, -38.52), "DF": (-15.79, -47.88), "ES": (-20.32, -40.34),
@@ -23,18 +27,34 @@ STATES = {"AC": (-9.97, -67.81), "AL": (-9.67, -35.74), "AP": (0.03, -51.07), "A
           "PE": (-8.05, -34.88), "PI": (-5.09, -42.80), "RJ": (-22.91, -43.17), "RN": (-5.79, -35.21),
           "RS": (-30.03, -51.23), "RO": (-8.76, -63.90), "RR": (2.82, -60.67), "SC": (-27.60, -48.55),
           "SP": (-23.55, -46.63), "SE": (-10.91, -37.07), "TO": (-10.18, -48.33)}
+STATE_NAMES = {"AC": "Acre", "AL": "Alagoas", "AP": "Amapá", "AM": "Amazonas", "BA": "Bahia", "CE": "Ceará",
+               "DF": "Distrito Federal", "ES": "Espírito Santo", "GO": "Goiás", "MA": "Maranhão",
+               "MT": "Mato Grosso", "MS": "Mato Grosso do Sul", "MG": "Minas Gerais", "PA": "Pará",
+               "PB": "Paraíba", "PR": "Paraná", "PE": "Pernambuco", "PI": "Piauí", "RJ": "Rio de Janeiro",
+               "RN": "Rio Grande do Norte", "RS": "Rio Grande do Sul", "RO": "Rondônia", "RR": "Roraima",
+               "SC": "Santa Catarina", "SP": "São Paulo", "SE": "Sergipe", "TO": "Tocantins"}
 
-st.set_page_config(page_title="Olist Real-Time Analytics", page_icon="📦", layout="wide")
+st.set_page_config(page_title="Olist Real-Time Analytics", page_icon="📦", layout="wide",
+                   menu_items={"About": "Olist big data labs 1-5: Kafka, Spark, Delta Lake, MongoDB, Streamlit."})
+ui.apply()
 
 
+# ---------- data ----------
+@st.cache_data
 def jload(name):
     p = SNAP / name
     return pd.DataFrame(json.loads(p.read_text())) if p.exists() else pd.DataFrame()
 
 
+@st.cache_data
 def jdict(name):
     p = SNAP / name
     return json.loads(p.read_text()) if p.exists() else {}
+
+
+@st.cache_data
+def pq(name):
+    return pd.read_parquet(SNAP / f"{name}.parquet")
 
 
 def live_tables():
@@ -44,122 +64,274 @@ def live_tables():
         s = rd("silver_orders", ["order_id", "customer_state", "order_status", "payment_value", "payment_type", "n_items", "event_time"])
         tot = {"orders": len(s), "revenue": float(s.payment_value.sum()), "last_event": str(s.event_time.max())}
         return rd("gold_category"), rd("gold_state"), rd("gold_timeline"), s.sort_values("event_time").tail(500), tot
-    rd = lambda n: pd.read_parquet(SNAP / f"{n}.parquet")
-    return rd("gold_category"), rd("gold_state"), rd("gold_timeline"), rd("latest_orders"), jdict("live_totals.json")
+    return pq("gold_category"), pq("gold_state"), pq("gold_timeline"), pq("latest_orders"), jdict("live_totals.json")
 
 
-st.title("📦 Olist real-time e-commerce analytics")
-st.caption("Kafka → Spark Structured Streaming → Delta Lake (bronze/silver/gold) · SparkSQL · MongoDB · Spark MLlib  |  "
-           + ("**LIVE** from Delta tables" if LIVE else "snapshot of a full pipeline run over 99k Olist orders"))
+def chart(fig, height=None):
+    if height:
+        fig.update_layout(height=height)
+    st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
 
-tab_live, tab_sales, tab_cust, tab_rev, tab_ops = st.tabs(
-    ["Live orders", "Sales & trends", "Customer segments", "Reviews (MongoDB)", "Optimisation & recovery"])
 
+# ---------- headline numbers ----------
+totals = jdict("live_totals.json")
+dist = jload("mongo/score_distribution.json")
+rvl = jload("sql/review_vs_late.json")
+N_ORDERS = totals.get("orders", 0)
+GMV = totals.get("revenue", 0.0)
+AVG_SCORE = float((dist.score * dist.reviews).sum() / dist.reviews.sum()) if not dist.empty else None
+LATE_PCT = float(rvl.loc[rvl.delivery == "late", "reviews"].sum() / rvl.reviews.sum() * 100) if not rvl.empty else None
+
+# ---------- sidebar ----------
+with st.sidebar:
+    st.markdown("### 📦 Olist analytics")
+    st.caption("Big data labs 1-5 on the Olist Brazilian e-commerce dataset (99k orders, 2016-2018).")
+    st.markdown("**Filters**")
+    all_states = sorted(STATES)
+    sel_states = st.multiselect("Customer states", all_states, placeholder="All states",
+                                format_func=lambda s: f"{s} · {STATE_NAMES[s]}",
+                                help="Filters the state charts, the customer sample and the latest-orders table.")
+    states = sel_states or all_states
+    top_n = st.slider("Items in top-N charts", 5, 20, 10)
+    st.divider()
+    st.markdown("**Data source**")
+    if LIVE:
+        st.success(f"Live: Delta tables, refreshed every {REFRESH}s")
+    else:
+        st.info("Snapshot of a full pipeline run. Set `DASH_SOURCE=live` locally to read Delta tables as they stream.")
+    st.markdown(f"[Source code on GitHub]({REPO})")
+
+# ---------- header ----------
+ui.hero("Olist real-time e-commerce analytics",
+        "Orders stream through Kafka into Spark and land in Delta Lake; SparkSQL, MongoDB and MLlib answer "
+        "the business questions below.",
+        ["Kafka", "Spark Structured Streaming", "Delta Lake", "SparkSQL", "MongoDB", "Spark MLlib", "Streamlit + Plotly"])
+
+tab_over, tab_live, tab_sales, tab_cust, tab_rev, tab_ops = st.tabs(
+    ["Overview", "Live stream", "Sales & trends", "Customers", "Reviews", "Performance & recovery"])
+
+# ---------- overview ----------
+with tab_over:
+    c = st.columns(5)
+    c[0].metric("Orders processed", f"{N_ORDERS:,}")
+    c[1].metric("Gross merchandise value", ui.brl(GMV))
+    c[2].metric("Average order value", ui.brl(GMV / max(N_ORDERS, 1), 2))
+    c[3].metric("Average review", f"{AVG_SCORE:.2f} / 5" if AVG_SCORE else "–")
+    c[4].metric("Late deliveries", f"{LATE_PCT:.1f}%" if LATE_PCT else "–")
+
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        st.markdown("#### How the pipeline fits together")
+        st.graphviz_chart("""
+digraph {
+  rankdir=LR; bgcolor="transparent";
+  node [shape=box, style="rounded,filled", fillcolor="#EFF6FF", color="#93C5FD", fontname="Helvetica", fontsize=11];
+  edge [color="#64748B", arrowsize=0.7];
+  csv [label="Olist CSVs", fillcolor="#F1F5F9", color="#CBD5E1"];
+  etl [label="Spark ETL\\n(clean → Parquet)"];
+  kafka [label="Kafka topic\\nolist_orders", fillcolor="#FEF3C7", color="#FCD34D"];
+  bronze [label="Delta bronze"]; silver [label="Delta silver"]; gold [label="Delta gold"];
+  mongo [label="MongoDB\\nreviews", fillcolor="#DCFCE7", color="#86EFAC"];
+  ml [label="Spark MLlib\\ntrends + K-means", fillcolor="#EDE9FE", color="#C4B5FD"];
+  dash [label="Streamlit\\ndashboard", fillcolor="#2563EB", fontcolor="white", color="#2563EB"];
+  csv -> etl -> ml; csv -> kafka -> bronze -> silver -> gold -> dash;
+  csv -> mongo -> dash; etl -> dash; ml -> dash;
+}""", width="stretch")
+    with right:
+        st.markdown("#### Where each lab lives")
+        st.dataframe(pd.DataFrame([
+            ("1", "Delta tables, Kafka, streaming", "Live stream"),
+            ("2", "SparkSQL, CSV → Parquet ETL", "Sales & trends"),
+            ("3", "MongoDB, trends, clustering", "Customers, Reviews"),
+            ("4", "Kafka → Spark → Delta + dashboard", "Live stream"),
+            ("5", "Optimisation, recovery", "Performance & recovery"),
+        ], columns=["Lab", "Focus", "Tab"]), hide_index=True, width="stretch")
+
+    st.markdown("#### Key findings")
+    k = st.columns(3)
+    with k[0]:
+        ui.insight("<b>São Paulo drives over a third of sales.</b> SP placed 42% of delivered orders and 38% of "
+                   "revenue, more than the next four states combined.")
+    with k[1]:
+        ui.insight("<b>Late delivery costs about 1.7 stars.</b> On-time orders average 4.28 stars and late ones "
+                   "2.55, and the gap holds in every large state.")
+    with k[2]:
+        ui.insight("<b>Two in three customers buy only once.</b> K-means puts 67% of customers in one-time "
+                   "groups; only 228 are loyal (3+ orders).")
+
+# ---------- live ----------
 with tab_live:
+    ui.note("Gold tables written by the Kafka → Spark → Delta stream (lab 4). Times are event times in UTC.")
+
     @st.fragment(run_every=REFRESH if LIVE else None)
     def live_panel():
         cat, state, timeline, latest, tot = live_tables()
         orders, revenue = tot.get("orders", 0), tot.get("revenue", 0.0)
         c = st.columns(4)
         c[0].metric("Orders streamed", f"{orders:,}")
-        c[1].metric("Revenue", f"R$ {revenue:,.0f}")
-        c[2].metric("Avg order value", f"R$ {revenue / max(orders, 1):,.2f}")
-        c[3].metric("Last event (UTC)", str(tot.get("last_event", ""))[:19])
+        c[1].metric("Revenue", ui.brl(revenue))
+        c[2].metric("Avg order value", ui.brl(revenue / max(orders, 1), 2))
+        c[3].metric("Last event (UTC)", str(tot.get("last_event", ""))[11:19] or "–")
 
         tl = timeline.sort_values("window_start")
-        st.plotly_chart(px.bar(tl, x="window_start", y="orders", hover_data=["revenue"],
-                               labels={"window_start": "event time (UTC)"},
-                               title="Orders per 10-second event-time window (gold_timeline)"), width="stretch")
-        l, r = st.columns(2)
-        top = cat.sort_values("revenue", ascending=False).head(12)
-        l.plotly_chart(px.bar(top, x="revenue", y="category", orientation="h", title="Top categories by revenue (gold_category)")
-                       .update_yaxes(autorange="reversed"), width="stretch")
-        g = state.copy()
+        fig = px.area(tl, x="window_start", y="orders", hover_data={"revenue": ":,.0f"},
+                      labels={"window_start": "Event time (UTC)", "orders": "Orders"},
+                      title="Orders per 10-second window")
+        fig.update_traces(line_color=ui.ACCENT, fillcolor="rgba(37,99,235,0.15)")
+        chart(fig, 320)
+        l, r = st.columns(2, gap="large")
+        top = cat.sort_values("revenue", ascending=False).head(top_n).assign(category=lambda d: d.category.map(ui.pretty))
+        fig = px.bar(top, x="revenue", y="category", orientation="h", title=f"Top {top_n} categories by revenue",
+                     labels={"revenue": "Revenue (R$)", "category": ""}, text_auto=".3s")
+        fig.update_yaxes(autorange="reversed")
+        with l:
+            chart(fig, 420)
+        g = state[state.customer_state.isin(states)].copy()
         g["lat"] = g.customer_state.map(lambda s: STATES.get(s, (None, None))[0])
         g["lon"] = g.customer_state.map(lambda s: STATES.get(s, (None, None))[1])
-        fig = px.scatter_geo(g.dropna(), lat="lat", lon="lon", size="revenue", hover_name="customer_state",
-                             hover_data={"orders": True, "revenue": ":,.0f", "lat": False, "lon": False},
-                             title="Revenue by customer state (gold_state)", size_max=45)
-        fig.update_geos(scope="south america", fitbounds="locations", showcountries=True)
-        r.plotly_chart(fig, width="stretch")
-        st.subheader("Latest orders (silver_orders)")
-        st.dataframe(latest.sort_values("event_time", ascending=False).head(15), width="stretch", hide_index=True)
+        g["name"] = g.customer_state.map(STATE_NAMES)
+        fig = px.scatter_geo(g.dropna(), lat="lat", lon="lon", size="revenue", hover_name="name",
+                             hover_data={"orders": ":,", "revenue": ":,.0f", "lat": False, "lon": False},
+                             title="Revenue by customer state", size_max=40)
+        fig.update_traces(marker=dict(color=ui.ACCENT, opacity=0.7, line=dict(width=1, color="white")))
+        fig.update_geos(scope="south america", fitbounds="locations", showcountries=True,
+                        landcolor="#F8FAFC", countrycolor="#CBD5E1", showocean=False, bgcolor="rgba(0,0,0,0)")
+        with r:
+            chart(fig, 420)
+        st.markdown("##### Latest orders")
+        lt = latest[latest.customer_state.isin(states)].sort_values("event_time", ascending=False).head(15)
+        st.dataframe(lt, width="stretch", hide_index=True, column_config={
+            "order_id": st.column_config.TextColumn("Order"),
+            "customer_state": st.column_config.TextColumn("State"),
+            "order_status": st.column_config.TextColumn("Status"),
+            "payment_value": st.column_config.NumberColumn("Paid", format="R$ %.2f"),
+            "payment_type": st.column_config.TextColumn("Payment"),
+            "n_items": st.column_config.NumberColumn("Items"),
+            "event_time": st.column_config.DatetimeColumn("Event time", format="HH:mm:ss"),
+        })
     live_panel()
 
+# ---------- sales ----------
 with tab_sales:
     gmv = jload("sql/monthly_gmv.json")
     if not gmv.empty:
         gmv = gmv[(gmv.order_month >= "2017-01") & (gmv.order_month <= "2018-08")]
-        st.plotly_chart(px.line(gmv, x="order_month", y="gmv", markers=True, title="Monthly GMV (SparkSQL)"), width="stretch")
-    l, r = st.columns(2)
+        fig = px.line(gmv, x="order_month", y="gmv", markers=True, title="Monthly gross merchandise value",
+                      labels={"order_month": "", "gmv": "GMV (R$)"})
+        fig.update_traces(line_color=ui.ACCENT, line_width=3)
+        chart(fig, 340)
+    l, r = st.columns(2, gap="large")
     rbs = jload("sql/revenue_by_state.json")
     if not rbs.empty:
-        l.plotly_chart(px.bar(rbs.head(12), x="state", y="revenue", hover_data=["orders", "avg_order_value"],
-                              title="Revenue by state, delivered orders"), width="stretch")
+        d = rbs[rbs.state.isin(states)].head(top_n)
+        with l:
+            chart(px.bar(d, x="state", y="revenue", hover_data=["orders", "avg_order_value"], text_auto=".3s",
+                         title=f"Revenue by state (top {top_n}, delivered orders)",
+                         labels={"state": "", "revenue": "Revenue (R$)"}), 380)
     late = jload("sql/late_delivery_by_state.json")
     if not late.empty:
-        r.plotly_chart(px.bar(late, x="state", y="late_pct", hover_data=["avg_days", "delivered"],
-                              title="Late deliveries by state (%)"), width="stretch")
+        d = late[late.state.isin(states)].sort_values("late_pct", ascending=False).head(top_n)
+        fig = px.bar(d, x="state", y="late_pct", hover_data=["avg_days", "delivered"], text_auto=".1f",
+                     title=f"Share of deliveries that arrived late (top {top_n} states)",
+                     labels={"state": "", "late_pct": "Late (%)"})
+        fig.update_traces(marker_color=ui.PALETTE[1])
+        with r:
+            chart(fig, 380)
 
-    st.subheader("Category trend detection (Spark, last 6 months)")
-    tr = pd.read_parquet(SNAP / "category_trends.parquet")
-    st.plotly_chart(px.bar(tr.sort_values("slope_pct"), x="slope_pct", y="category", color="trend", orientation="h",
-                           height=820, color_discrete_map={"rising": "#2ca02c", "stable": "#9e9e9e", "falling": "#d62728"},
-                           labels={"slope_pct": "trend slope (% of mean revenue per month)"}), width="stretch")
-    mon = pd.read_parquet(SNAP / "category_monthly.parquet")
-    pick = st.selectbox("Category", sorted(mon.category.unique()),
-                        index=sorted(mon.category.unique()).index("health_beauty") if "health_beauty" in set(mon.category) else 0)
+    st.markdown("#### Category trend detection")
+    ui.note("Spark fits a linear slope to each category's revenue over the last six months; "
+            "a slope above +5% of mean monthly revenue counts as rising, below -5% as falling.")
+    tr = pq("category_trends").assign(category=lambda d: d.category.map(ui.pretty))
+    fig = px.bar(tr.sort_values("slope_pct"), x="slope_pct", y="category", color="trend", orientation="h",
+                 color_discrete_map=ui.TREND, labels={"slope_pct": "Trend slope (% of mean revenue per month)", "category": ""})
+    chart(fig, 760)
+    mon = pq("category_monthly")
+    cats = sorted(mon.category.unique())
+    pick = st.selectbox("Look at one category", cats, format_func=ui.pretty,
+                        index=cats.index("health_beauty") if "health_beauty" in cats else 0)
     m = mon[mon.category == pick].sort_values("order_month")
-    fig = px.line(m, x="order_month", y=["revenue", "ma3"], markers=True, title=f"{pick}: monthly revenue and 3-month average")
+    fig = px.line(m, x="order_month", y=["revenue", "ma3"], markers=True,
+                  title=f"{ui.pretty(pick)}: monthly revenue and 3-month average",
+                  labels={"order_month": "", "value": "Revenue (R$)", "variable": ""})
+    fig.for_each_trace(lambda t: t.update(name={"revenue": "Monthly revenue", "ma3": "3-month average"}[t.name]))
     spikes = m[m.spike]
     if len(spikes):
-        fig.add_scatter(x=spikes.order_month, y=spikes.revenue, mode="markers", marker=dict(size=14, symbol="star"), name="spike (z > 2)")
-    st.plotly_chart(fig, width="stretch")
+        fig.add_scatter(x=spikes.order_month, y=spikes.revenue, mode="markers",
+                        marker=dict(size=14, symbol="star", color=ui.PALETTE[1]), name="Spike (z > 2)")
+    chart(fig, 360)
 
+# ---------- customers ----------
 with tab_cust:
+    ui.note("Spark MLlib K-means on recency, frequency and monetary value (RFM), standardised; k=5 chosen by silhouette score.")
     prof = jload("cluster_profiles.json")
-    st.subheader("K-means on recency, frequency and monetary value")
-    st.dataframe(prof, width="stretch", hide_index=True)
-    l, r = st.columns(2)
-    sizes = pd.read_parquet(SNAP / "segment_sizes.parquet")
-    l.plotly_chart(px.pie(sizes, names="segment", values="customers", title="Customers per segment", hole=0.4), width="stretch")
-    smp = pd.read_parquet(SNAP / "segments_sample.parquet")
-    r.plotly_chart(px.scatter(smp, x="recency", y="monetary", color="segment", log_y=True, opacity=0.6,
-                              title="Recency vs spend (4,000-customer sample)", hover_data=["frequency", "state"]),
-                   width="stretch")
+    st.dataframe(prof.drop(columns=["cluster"]), width="stretch", hide_index=True, column_config={
+        "segment": st.column_config.TextColumn("Segment"),
+        "customers": st.column_config.NumberColumn("Customers", format="%d"),
+        "recency": st.column_config.NumberColumn("Days since last order", format="%.0f"),
+        "frequency": st.column_config.NumberColumn("Orders per customer", format="%.1f"),
+        "monetary": st.column_config.NumberColumn("Total spend", format="R$ %.2f"),
+    })
+    l, r = st.columns(2, gap="large")
+    sizes = pq("segment_sizes")
+    with l:
+        chart(px.pie(sizes, names="segment", values="customers", title="Customers per segment", hole=0.55), 400)
+    smp = pq("segments_sample")
+    smp = smp[smp.state.isin(states)]
+    with r:
+        chart(px.scatter(smp, x="recency", y="monetary", color="segment", log_y=True, opacity=0.55,
+                         title="Recency vs spend (4,000-customer sample)", hover_data=["frequency", "state"],
+                         labels={"recency": "Days since last order", "monetary": "Total spend (R$, log)"}), 400)
 
+# ---------- reviews ----------
 with tab_rev:
-    l, r = st.columns(2)
-    dist = jload("mongo/score_distribution.json")
+    ui.note("Aggregation pipelines run on the MongoDB reviews collection (lab 3).")
+    l, r = st.columns(2, gap="large")
     if not dist.empty:
-        l.plotly_chart(px.bar(dist, x="score", y="reviews", text="pct", title="Review score distribution ($group)"), width="stretch")
+        with l:
+            chart(px.bar(dist, x="score", y="reviews", text="pct", title="Review score distribution (% of reviews on bars)",
+                         labels={"score": "Stars", "reviews": "Reviews"}), 360)
     cr = jload("mongo/comment_rate_by_score.json")
     if not cr.empty:
-        r.plotly_chart(px.bar(cr, x="score", y="comment_pct", title="Share of reviews with a written comment (%)"), width="stretch")
+        fig = px.bar(cr, x="score", y="comment_pct", text_auto=".0f", title="Reviews with a written comment",
+                     labels={"score": "Stars", "comment_pct": "With comment (%)"})
+        fig.update_traces(marker_color=ui.PALETTE[1])
+        with r:
+            chart(fig, 360)
     sc = jload("mongo/score_by_category.json")
     if not sc.empty:
-        both = pd.concat([sc.head(8).assign(group="lowest"), sc.tail(8).assign(group="highest")])
-        st.plotly_chart(px.bar(both, x="avg_score", y="category", color="group", orientation="h",
-                               title="Average review score by category (lowest and highest 8)", hover_data=["reviews"]),
-                        width="stretch")
+        both = pd.concat([sc.head(8).assign(group="Lowest rated"), sc.tail(8).assign(group="Highest rated")])
+        both["category"] = both.category.map(ui.pretty)
+        chart(px.bar(both, x="avg_score", y="category", color="group", orientation="h",
+                     title="Average review score by category (lowest and highest 8)", hover_data=["reviews"],
+                     labels={"avg_score": "Average stars", "category": ""}), 480)
     le = jload("mongo/late_effect_by_state.json")
     if not le.empty:
-        st.plotly_chart(px.bar(le.melt(id_vars=["state", "n", "gap"], value_vars=["ontime_avg", "late_avg"]),
-                               x="state", y="value", color="variable", barmode="group",
-                               title="Late deliveries cost about 2 stars: on-time vs late average score by state"),
-                        width="stretch")
+        d = le[le.state.isin(states)].melt(id_vars=["state", "n", "gap"], value_vars=["ontime_avg", "late_avg"])
+        d["variable"] = d.variable.map({"ontime_avg": "On time", "late_avg": "Late"})
+        chart(px.bar(d, x="state", y="value", color="variable", barmode="group",
+                     title="Late deliveries cost 1.4 to 2.1 stars in every large state",
+                     labels={"state": "", "value": "Average stars", "variable": ""}), 380)
 
+# ---------- performance & recovery ----------
 with tab_ops:
     opt = jload("optimization_results.json")
     if not opt.empty:
-        st.subheader("Spark job optimisation (2.25M-row scaled data, median of runs)")
-        st.plotly_chart(px.bar(opt.melt(id_vars=["experiment", "speedup", "change"], value_vars=["baseline_s", "optimised_s"]),
-                               x="experiment", y="value", color="variable", barmode="group", labels={"value": "seconds"},
-                               hover_data=["change", "speedup"]), width="stretch")
-        st.dataframe(opt, width="stretch", hide_index=True)
+        st.markdown("#### Spark job optimisation")
+        ui.note("Each experiment ran on 2.25M rows (Olist scaled ×20); times are the median of several runs.")
+        d = opt.melt(id_vars=["experiment", "speedup", "change"], value_vars=["baseline_s", "optimised_s"])
+        d["variable"] = d.variable.map({"baseline_s": "Baseline", "optimised_s": "Optimised"})
+        chart(px.bar(d, x="experiment", y="value", color="variable", barmode="group",
+                     labels={"value": "Seconds", "experiment": "", "variable": ""}, hover_data=["change", "speedup"]), 380)
+        st.dataframe(opt, width="stretch", hide_index=True, column_config={
+            "experiment": "Experiment", "change": "What changed",
+            "baseline_s": st.column_config.NumberColumn("Baseline (s)", format="%.2f"),
+            "optimised_s": st.column_config.NumberColumn("Optimised (s)", format="%.2f"),
+            "speedup": st.column_config.NumberColumn("Speed-up", format="%.2f×"),
+        })
     rec = jdict("recovery_results.json")
     if rec:
-        st.subheader("Recovery simulation: stream killed with SIGKILL, restarted from checkpoint")
+        st.markdown("#### Recovery simulation")
+        ui.note("The streaming job was killed with SIGKILL mid-run and restarted from its checkpoint.")
         w, n = rec["with_checkpoint"], rec["checkpoint_lost"]
         c = st.columns(4)
         c[0].metric("Rows when killed", f"{rec['rows_at_crash']:,} / {w['expected']:,}")
@@ -167,6 +339,9 @@ with tab_ops:
         c[2].metric("Duplicates / missing", f"{w['duplicates']} / {w['missing']}")
         c[3].metric("If checkpoint is lost", f"{n['duplicates']:,} duplicates")
         tt = rec["time_travel"]
-        st.subheader("Delta time travel: undoing a bad write with RESTORE")
-        st.dataframe(pd.DataFrame([{"state": k, **tt[k]} for k in ["good", "corrupted", "restored"]]),
-                     width="stretch", hide_index=True)
+        st.markdown("#### Delta time travel: undoing a bad write with RESTORE")
+        st.dataframe(pd.DataFrame([{"version": k.capitalize(), **tt[k]} for k in ["good", "corrupted", "restored"]]),
+                     width="stretch", hide_index=True, column_config={
+                         "version": "Table state",
+                         "rows": st.column_config.NumberColumn("Rows", format="%d"),
+                         "revenue": st.column_config.NumberColumn("Revenue", format="R$ %.2f")})
