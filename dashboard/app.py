@@ -379,30 +379,63 @@ with tab_ops:
     if not opt.empty:
         st.markdown("#### Spark job optimisation")
         ui.note("Each experiment ran on 2.25M rows (Olist scaled ×20); times are the median of several runs.")
-        d = opt.melt(id_vars=["experiment", "speedup", "change"], value_vars=["baseline_s", "optimised_s"])
-        d["variable"] = d.variable.map({"baseline_s": "Baseline", "optimised_s": "Optimised"})
-        chart(px.bar(d, x="experiment", y="value", color="variable", barmode="group",
-                     labels={"value": "Seconds", "experiment": "", "variable": ""}, hover_data=["change", "speedup"]), 380)
-        st.dataframe(opt, width="stretch", hide_index=True, column_config={
-            "experiment": "Experiment", "change": "What changed",
-            "baseline_s": st.column_config.NumberColumn("Baseline (s)", format="%.2f"),
-            "optimised_s": st.column_config.NumberColumn("Optimised (s)", format="%.2f"),
-            "speedup": st.column_config.NumberColumn("Speed-up", format="%.2f×"),
-        })
+        full = opt[opt.experiment == "full pipeline"]
+        if len(full):
+            f = full.iloc[0]
+            c = st.columns(3)
+            c[0].metric("Full pipeline before", f"{f.baseline_s:.2f} s")
+            c[1].metric("Full pipeline after", f"{f.optimised_s:.2f} s", f"-{(1 - f.optimised_s / f.baseline_s):.0%}",
+                        delta_color="inverse")
+            c[2].metric("Speed-up", f"{f.speedup:.1f}×")
+        d = opt.sort_values("speedup").assign(label=lambda x: x.speedup.map(lambda v: f"{v:.1f}×"),
+                                               name=lambda x: x.experiment.str.capitalize())
+        fig = px.bar(d, x="speedup", y="name", orientation="h", text="label", hover_data=["change"],
+                     title="How much faster each change made the job",
+                     labels={"speedup": "Speed-up (baseline time ÷ optimised time)", "name": ""})
+        fig.update_traces(marker_color=[ui.ACCENT if e == "full pipeline" else "#93C5FD" for e in d.experiment],
+                          textposition="outside")
+        fig.add_vline(x=1, line_dash="dot", line_color=ui.MUTED)
+        chart(fig, 340)
+        with st.expander("Timings and what changed"):
+            st.dataframe(opt, width="stretch", hide_index=True, column_config={
+                "experiment": "Experiment", "change": "What changed",
+                "baseline_s": st.column_config.NumberColumn("Baseline (s)", format="%.2f"),
+                "optimised_s": st.column_config.NumberColumn("Optimised (s)", format="%.2f"),
+                "speedup": st.column_config.NumberColumn("Speed-up", format="%.2f×"),
+            })
+
     rec = jdict("recovery_results.json")
     if rec:
         st.markdown("#### Recovery simulation")
-        ui.note("The streaming job was killed with SIGKILL mid-run and restarted from its checkpoint.")
+        ui.note("The streaming job was killed with SIGKILL mid-run, then restarted with its checkpoint, "
+                "and once more with the checkpoint deleted.")
         w, n = rec["with_checkpoint"], rec["checkpoint_lost"]
         c = st.columns(4)
         c[0].metric("Rows when killed", f"{rec['rows_at_crash']:,} / {w['expected']:,}")
-        c[1].metric("Rows after restart", f"{w['rows']:,}")
-        c[2].metric("Duplicates / missing", f"{w['duplicates']} / {w['missing']}")
-        c[3].metric("If checkpoint is lost", f"{n['duplicates']:,} duplicates")
+        c[1].metric("Rows after restart", f"{w['rows']:,}", "exactly once", delta_color="off")
+        c[2].metric("Catch-up time", f"{rec.get('catch_up_seconds', 0):.0f} s")
+        c[3].metric("Without checkpoint", f"{n['duplicates']:,} duplicates")
+        l, r = st.columns(2, gap="large")
+        steps = pd.DataFrame({"step": ["Killed mid-stream", "Restart with checkpoint", "Restart, checkpoint lost"],
+                              "rows": [rec["rows_at_crash"], w["rows"], n["rows"]],
+                              "kind": ["partial", "correct", "wrong"]})
+        fig = px.bar(steps, x="step", y="rows", color="kind", text_auto=",",
+                     color_discrete_map={"partial": "#CBD5E1", "correct": ui.ACCENT, "wrong": ui.PALETTE[1]},
+                     title="Rows in the Delta sink at each step", labels={"step": "", "rows": "Rows"})
+        fig.add_hline(y=w["expected"], line_dash="dash", line_color=ui.MUTED,
+                      annotation_text=f"expected {w['expected']:,}", annotation_position="top left")
+        fig.update_layout(showlegend=False)
+        with l:
+            chart(fig, 360)
         tt = rec["time_travel"]
-        st.markdown("#### Delta time travel: undoing a bad write with RESTORE")
-        st.dataframe(pd.DataFrame([{"version": k.capitalize(), **tt[k]} for k in ["good", "corrupted", "restored"]]),
-                     width="stretch", hide_index=True, column_config={
-                         "version": "Table state",
-                         "rows": st.column_config.NumberColumn("Rows", format="%d"),
-                         "revenue": st.column_config.NumberColumn("Revenue", format="R$ %.2f")})
+        tv = pd.DataFrame([{"state": k.capitalize(), **tt[k]} for k in ["good", "corrupted", "restored"]])
+        fig = px.bar(tv, x="state", y="revenue", text_auto=".3s", color="state",
+                     color_discrete_map={"Good": ui.ACCENT, "Corrupted": ui.PALETTE[1], "Restored": ui.ACCENT},
+                     hover_data=["rows"], title=f"Delta time travel: RESTORE to version {tt.get('good_version', '')}",
+                     labels={"state": "", "revenue": "Table revenue (R$)"})
+        fig.update_layout(showlegend=False)
+        with r:
+            chart(fig, 360)
+        ui.insight("<b>The checkpoint is what makes recovery exact.</b> With it, the restarted job wrote every order "
+                   "once; without it, Kafka replayed from the start and every order landed twice. A bad overwrite "
+                   "was undone in one RESTORE command.")
