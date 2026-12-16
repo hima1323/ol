@@ -69,10 +69,14 @@ h1, h2, h3 {letter-spacing: -0.01em;}
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]),
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .seg) {flex-wrap: wrap; row-gap: 12px;}
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"] {
-  flex: 1 1 170px !important; min-width: 170px !important; width: auto !important;}
+  flex: 1 1 150px !important; min-width: 150px !important; width: auto !important;}
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .seg) > [data-testid="stColumn"] {
   flex: 1 1 220px !important; min-width: 220px !important; width: auto !important;}
 [data-testid="stMetricValue"] > div {overflow: visible; text-overflow: clip;}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"] > div,
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) [data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) [data-testid="stElementContainer"],
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) [data-testid="stMetric"] {height: 100%;}
 footer {visibility: hidden;}
 @media (max-width: 640px) {
   .block-container {padding-left: 0.8rem; padding-right: 0.8rem; padding-top: 1rem;}

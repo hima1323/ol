@@ -162,7 +162,9 @@ with tab_over:
                 help="All orders replayed through Kafka. Sparkline: delivered orders per month, Jan 2017 to Aug 2018.")
     c[1].metric("Revenue (GMV)", ui.brl(GMV), chart_data=spark(gm, "gmv"), chart_type="area",
                 help="Total payment value. Sparkline: monthly GMV.")
-    c[2].metric("Average order value", ui.brl(GMV / max(N_ORDERS, 1), 2))
+    aov = (gm.gmv / gm.orders.where(gm.orders > 0)).round(2).tolist() if not gm.empty else None
+    c[2].metric("Average order value", ui.brl(GMV / max(N_ORDERS, 1), 2), chart_data=aov, chart_type="area",
+                help="Revenue divided by orders. Sparkline: monthly average order value.")
     c[3].metric("Average review", f"{AVG_SCORE:.2f} / 5" if AVG_SCORE else "–", chart_data=spark(mrv, "avg_score"),
                 help="Mean review score from MongoDB. Sparkline: monthly average.")
     c[4].metric("Late deliveries", f"{LATE_PCT:.1f}%" if LATE_PCT else "–",
