@@ -27,7 +27,7 @@ def register_template():
                    hoverformat=",.2~f", tickfont=dict(color="#334155")),
         yaxis=dict(gridcolor=GRID, zeroline=False, linecolor=GRID, title_font=dict(color=MUTED, size=12),
                    hoverformat=",.2~f", tickfont=dict(color="#334155")),
-        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title_text=""),
+        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="left", x=0, title_text=""),
         hoverlabel=dict(bgcolor="white", bordercolor=GRID, font=dict(color=INK)),
         bargap=0.25,
     )
@@ -81,6 +81,8 @@ h1, h2, h3 {letter-spacing: -0.01em;}
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) [data-testid="stVerticalBlock"],
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) [data-testid="stElementContainer"],
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) [data-testid="stMetric"] {height: 100%;}
+.chart-title {font-weight: 600; font-size: 0.98rem; color: #0F172A; line-height: 1.35;}
+.chart-sub {color: #475569; font-size: 0.82rem; margin-top: 1px;}
 footer {visibility: hidden;}
 @media (max-width: 640px) {
   .block-container {padding-left: 0.8rem; padding-right: 0.8rem; padding-top: 1rem;}

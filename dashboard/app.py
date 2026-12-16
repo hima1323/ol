@@ -83,18 +83,26 @@ EMPTY = "No data for the selected states. Clear the state filter in the sidebar 
 
 
 def chart(fig, height=None):
-    """Every chart sits in its own bordered card, like a tile on a BI dashboard."""
+    """Every chart sits in its own bordered card, like a tile on a BI dashboard.
+
+    The title is drawn as HTML above the chart instead of inside Plotly, so it wraps on
+    narrow screens and never collides with the legend or the toolbar.
+    """
+    title = fig.layout.title.text or ""
+    main, _, sub = title.partition("<br>")
+    sub = sub.replace("<sup>", "").replace("</sup>", "")
+    fig.update_layout(title_text="", legend_title_text="", modebar_orientation="v",
+                      margin_t=36 if fig.layout.showlegend is not False else 26, margin_r=28)
     if height:
-        fig.update_layout(height=height)
-    # A vertical toolbar on the right keeps it from sitting on top of the chart title.
-    fig.update_layout(legend_title_text="", modebar_orientation="v")
-    if "<br>" in (fig.layout.title.text or ""):
-        fig.update_layout(margin_t=72)  # room for the subtitle line
+        fig.update_layout(height=height - 30)
     # Keep bar labels horizontal; rotated numbers are hard to read.
-    fig.update_traces(textangle=0, selector=dict(type="bar"))
+    fig.update_traces(textangle=0, cliponaxis=False, selector=dict(type="bar"))
     fig.update_yaxes(automargin=True)
     fig.update_xaxes(automargin=True)
     with st.container(border=True):
+        if main:
+            st.markdown(f'<div class="chart-title">{main}</div>'
+                        + (f'<div class="chart-sub">{sub}</div>' if sub else ""), unsafe_allow_html=True)
         st.plotly_chart(fig, width="stretch", config={
             "displaylogo": False,
             "modeBarButtonsToRemove": ["select2d", "lasso2d", "autoScale2d", "zoomIn2d", "zoomOut2d"]})
