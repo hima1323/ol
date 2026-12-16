@@ -49,7 +49,7 @@ h1, h2, h3 {letter-spacing: -0.01em;}
 [data-testid="stMetricValue"] {font-size: 1.65rem; font-weight: 650; color: #0F172A;}
 .hero {border-radius: 16px; padding: 22px 26px; margin-bottom: 18px;
   background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%); border: 1px solid #DBEAFE;}
-.hero h1 {font-size: 1.9rem; margin: 0 0 4px 0; color: #0F172A;}
+.hero h1 {font-size: clamp(1.4rem, 2.6vw, 1.9rem); margin: 0 0 4px 0; color: #0F172A;}
 .hero p {color: #334155; margin: 0; font-size: 1rem;}
 .hero .meta {color: #475569; font-size: 0.85rem; margin-top: 6px;}
 .pill {display: inline-block; padding: 2px 10px; margin: 8px 6px 0 0; border-radius: 999px;
@@ -65,6 +65,14 @@ h1, h2, h3 {letter-spacing: -0.01em;}
 .seg .big {font-size:1.5rem; font-weight:650; color:#1D4ED8; margin:2px 0;}
 .seg .sub {color:#475569; font-size:0.82rem;}
 .seg .act {color:#1E293B; font-size:0.85rem; margin-top:8px; border-top:1px dashed #CBD5E1; padding-top:8px;}
+/* Let KPI and card rows wrap on narrow windows instead of cutting labels to "Orde..." */
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]),
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .seg) {flex-wrap: wrap; row-gap: 12px;}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"] {
+  flex: 1 1 170px !important; min-width: 170px !important; width: auto !important;}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .seg) > [data-testid="stColumn"] {
+  flex: 1 1 220px !important; min-width: 220px !important; width: auto !important;}
+[data-testid="stMetricValue"] > div {overflow: visible; text-overflow: clip;}
 footer {visibility: hidden;}
 @media (max-width: 640px) {
   .block-container {padding-left: 0.8rem; padding-right: 0.8rem; padding-top: 1rem;}

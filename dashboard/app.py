@@ -147,8 +147,8 @@ if sel_states:
     fc[1].button("Clear filter", on_click=lambda: st.session_state.update(states=[]), width="stretch")
 
 tab_over, tab_live, tab_sales, tab_cust, tab_rev, tab_ops = st.tabs(
-    [":material/dashboard: Overview", ":material/stream: Live stream", ":material/trending_up: Sales & trends",
-     ":material/group: Customers", ":material/reviews: Reviews", ":material/speed: Performance & recovery"])
+    [":material/dashboard: Overview", ":material/stream: Live stream", ":material/trending_up: Sales",
+     ":material/group: Customers", ":material/reviews: Reviews", ":material/speed: Performance"])
 
 # ---------- overview ----------
 with tab_over:
@@ -190,10 +190,10 @@ digraph {
         st.markdown("#### Where each lab lives")
         st.dataframe(pd.DataFrame([
             ("1", "Delta tables, Kafka, streaming", "Live stream"),
-            ("2", "SparkSQL, CSV → Parquet ETL", "Sales & trends"),
+            ("2", "SparkSQL, CSV → Parquet ETL", "Sales"),
             ("3", "MongoDB, trends, clustering", "Customers, Reviews"),
             ("4", "Kafka → Spark → Delta + dashboard", "Live stream"),
-            ("5", "Optimisation, recovery", "Performance & recovery"),
+            ("5", "Optimisation, recovery", "Performance"),
         ], columns=["Lab", "Focus", "Tab"]), hide_index=True, width="stretch")
 
     st.markdown("#### Key findings")
