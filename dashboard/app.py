@@ -138,7 +138,8 @@ ui.hero("Olist real-time e-commerce analytics",
         meta=replay_meta(totals))
 
 tab_over, tab_live, tab_sales, tab_cust, tab_rev, tab_ops = st.tabs(
-    ["Overview", "Live stream", "Sales & trends", "Customers", "Reviews", "Performance & recovery"])
+    [":material/dashboard: Overview", ":material/stream: Live stream", ":material/trending_up: Sales & trends",
+     ":material/group: Customers", ":material/reviews: Reviews", ":material/speed: Performance & recovery"])
 
 # ---------- overview ----------
 with tab_over:
