@@ -101,7 +101,7 @@ with st.sidebar:
     st.caption("Big data labs 1-5 on the Olist Brazilian e-commerce dataset (99k orders, 2016-2018).")
     st.markdown("**Filters**")
     all_states = sorted(STATES)
-    sel_states = st.multiselect("Customer states", all_states, placeholder="All states",
+    sel_states = st.multiselect("Customer states", all_states, placeholder="All states", key="states",
                                 format_func=lambda s: f"{s} · {STATE_NAMES[s]}",
                                 help="Filters the state charts, the customer sample and the latest-orders table.")
     states = sel_states or all_states
@@ -136,6 +136,11 @@ ui.hero("Olist real-time e-commerce analytics",
         "the business questions below.",
         ["Kafka", "Spark Structured Streaming", "Delta Lake", "SparkSQL", "MongoDB", "Spark MLlib", "Streamlit + Plotly"],
         meta=replay_meta(totals))
+if sel_states:
+    fc = st.columns([6, 1], vertical_alignment="center")
+    fc[0].markdown(f":material/filter_alt: Filtered to {len(sel_states)} state{'s' if len(sel_states) > 1 else ''}: "
+                   + ", ".join(sel_states))
+    fc[1].button("Clear filter", on_click=lambda: st.session_state.update(states=[]), width="stretch")
 
 tab_over, tab_live, tab_sales, tab_cust, tab_rev, tab_ops = st.tabs(
     [":material/dashboard: Overview", ":material/stream: Live stream", ":material/trending_up: Sales & trends",
