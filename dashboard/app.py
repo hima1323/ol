@@ -67,6 +67,9 @@ def live_tables():
     return pq("gold_category"), pq("gold_state"), pq("gold_timeline"), pq("latest_orders"), jdict("live_totals.json")
 
 
+EMPTY = "No data for the selected states. Clear the state filter in the sidebar to see every state."
+
+
 def chart(fig, height=None):
     """Every chart sits in its own bordered card, like a tile on a BI dashboard."""
     if height:
@@ -95,7 +98,7 @@ with st.sidebar:
                                 format_func=lambda s: f"{s} · {STATE_NAMES[s]}",
                                 help="Filters the state charts, the customer sample and the latest-orders table.")
     states = sel_states or all_states
-    top_n = st.slider("Items in top-N charts", 5, 20, 10)
+    top_n = st.slider("How many bars in top-N charts", 5, 20, 10)
     st.divider()
     st.markdown("**Data source**")
     if LIVE:
@@ -128,7 +131,7 @@ with tab_over:
     c = st.columns(5)
     c[0].metric("Orders processed", f"{N_ORDERS:,}", chart_data=spark(gm, "orders"), chart_type="area",
                 help="All orders replayed through Kafka. Sparkline: delivered orders per month, Jan 2017 to Aug 2018.")
-    c[1].metric("Gross merchandise value", ui.brl(GMV), chart_data=spark(gm, "gmv"), chart_type="area",
+    c[1].metric("Revenue (GMV)", ui.brl(GMV), chart_data=spark(gm, "gmv"), chart_type="area",
                 help="Total payment value. Sparkline: monthly GMV.")
     c[2].metric("Average order value", ui.brl(GMV / max(N_ORDERS, 1), 2))
     c[3].metric("Average review", f"{AVG_SCORE:.2f} / 5" if AVG_SCORE else "–", chart_data=spark(mrv, "avg_score"),
@@ -204,9 +207,9 @@ with tab_live:
             tot = {**tot, "last_event": str(end)}
             st.progress(i / len(tl_all), text=f"Replaying window {i} of {len(tl_all)}")
         c = st.columns(4)
-        c[0].metric("Orders streamed", f"{orders:,}")
+        c[0].metric("Orders streamed so far", f"{orders:,}")
         c[1].metric("Revenue", ui.brl(revenue))
-        c[2].metric("Avg order value", ui.brl(revenue / max(orders, 1), 2))
+        c[2].metric("Average order value", ui.brl(revenue / max(orders, 1), 2))
         c[3].metric("Last event (UTC)", str(tot.get("last_event", ""))[11:19] or "–")
 
         tl = timeline.sort_values("window_start")
@@ -238,6 +241,8 @@ with tab_live:
             chart(fig, ui.H_LG)
         st.markdown("#### Latest orders")
         lt = latest[latest.customer_state.isin(states)].sort_values("event_time", ascending=False).head(15)
+        if lt.empty:
+            st.info(EMPTY, icon=":material/filter_alt_off:")
         st.dataframe(lt, width="stretch", hide_index=True, column_config={
             "order_id": st.column_config.TextColumn("Order"),
             "customer_state": st.column_config.TextColumn("State"),
@@ -256,7 +261,7 @@ with tab_sales:
     gmv = jload("sql/monthly_gmv.json")
     if not gmv.empty:
         gmv = gmv[(gmv.order_month >= "2017-01") & (gmv.order_month <= "2018-08")]
-        fig = px.line(gmv, x="order_month", y="gmv", markers=True, title="Monthly gross merchandise value",
+        fig = px.line(gmv, x="order_month", y="gmv", markers=True, title="Monthly revenue (GMV), Jan 2017 to Aug 2018",
                       labels={"order_month": "", "gmv": "GMV (R$)"})
         fig.update_traces(line_color=ui.ACCENT, line_width=3)
         chart(fig, ui.H_SM)
@@ -392,6 +397,8 @@ with tab_cust:
     smp = pq("segments_sample")
     smp = smp[smp.state.isin(states)]
     with r:
+        if smp.empty:
+            st.info(EMPTY, icon=":material/filter_alt_off:")
         chart(px.scatter(smp, x="recency", y="monetary", color="segment", color_discrete_map=SEG_COLORS, log_y=True, opacity=0.55,
                          title="Recency vs spend (4,000-customer sample)", hover_data=["frequency", "state"],
                          labels={"recency": "Days since last order", "monetary": "Total spend (R$, log)"}), ui.H_MD)
