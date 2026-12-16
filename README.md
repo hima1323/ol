@@ -75,3 +75,9 @@ data/parquet/      cleaned tables (Lab 2)        data/lake/  Delta tables (Labs 
 data/checkpoints/  streaming checkpoints         data/outputs/  results used by the dashboard
 dashboard/         Streamlit app + data snapshot
 ```
+
+## Credits
+
+- Data: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (CC BY-NC-SA 4.0).
+- Brazil state outlines in `dashboard/data/brazil_states.geojson`: simplified from
+  [click_that_hood](https://github.com/codeforgermany/click_that_hood) (MIT licence).

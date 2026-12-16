@@ -6,6 +6,7 @@ refreshing every REFRESH seconds.
 """
 import os, json, sys
 from pathlib import Path
+import numpy as np
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -55,6 +56,12 @@ def jdict(name):
 @st.cache_data
 def pq(name):
     return pd.read_parquet(SNAP / f"{name}.parquet")
+
+
+@st.cache_data
+def brazil_geo():
+    # Brazil state outlines, simplified from Code for America's click_that_hood (MIT licence).
+    return json.loads((SNAP / "brazil_states.geojson").read_text())
 
 
 def live_tables():
@@ -228,15 +235,27 @@ with tab_live:
         with l:
             chart(fig, ui.H_LG)
         g = state[state.customer_state.isin(states)].copy()
-        g["lat"] = g.customer_state.map(lambda s: STATES.get(s, (None, None))[0])
-        g["lon"] = g.customer_state.map(lambda s: STATES.get(s, (None, None))[1])
         g["name"] = g.customer_state.map(STATE_NAMES)
-        fig = px.scatter_geo(g.dropna(), lat="lat", lon="lon", size="revenue", hover_name="name",
-                             hover_data={"orders": ":,", "revenue": ":,.0f", "lat": False, "lon": False},
-                             title="Revenue by customer state", size_max=40)
-        fig.update_traces(marker=dict(color=ui.ACCENT, opacity=0.7, line=dict(width=1, color="white")))
-        fig.update_geos(scope="south america", fitbounds="locations", showcountries=True,
-                        landcolor="#F8FAFC", countrycolor="#CBD5E1", showocean=False, bgcolor="rgba(0,0,0,0)")
+        with r:
+            measure = st.radio("Colour states by", ["Revenue", "Orders", "Average order value"], horizontal=True,
+                               key="map_measure", label_visibility="collapsed")
+        col = {"Revenue": "revenue", "Orders": "orders", "Average order value": "avg_order_value"}[measure]
+        log = col != "avg_order_value"
+        g["c"] = np.log10(g[col].clip(lower=1)) if log else g[col]
+        fig = px.choropleth(g, geojson=brazil_geo(), locations="customer_state", color="c", hover_name="name",
+                            hover_data={"orders": ":,", "revenue": ":,.0f", "avg_order_value": ":,.2f",
+                                        "c": False, "customer_state": False},
+                            color_continuous_scale="Blues", title=f"{measure} by customer state",
+                            labels={"orders": "Orders", "revenue": "Revenue (R$)", "avg_order_value": "Avg order (R$)"})
+        if log and len(g):
+            lo, hi = int(np.floor(g.c.min())), int(np.ceil(g.c.max()))
+            ticks = list(range(lo, hi + 1))
+            fig.update_coloraxes(colorbar=dict(tickvals=ticks, ticktext=[f"{10 ** t:,.0f}" for t in ticks],
+                                               title=("R$" if col == "revenue" else "Orders") + "<br>(log scale)"))
+        else:
+            fig.update_coloraxes(colorbar=dict(title="R$"))
+        fig.update_traces(marker_line_color="white", marker_line_width=0.8)
+        fig.update_geos(fitbounds="locations", visible=False, bgcolor="rgba(0,0,0,0)")
         with r:
             chart(fig, ui.H_LG)
         st.markdown("#### Latest orders")
