@@ -71,6 +71,7 @@ def chart(fig, height=None):
     """Every chart sits in its own bordered card, like a tile on a BI dashboard."""
     if height:
         fig.update_layout(height=height)
+    fig.update_layout(legend_title_text="")
     with st.container(border=True):
         st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
 
@@ -185,9 +186,11 @@ with tab_live:
         c[3].metric("Last event (UTC)", str(tot.get("last_event", ""))[11:19] or "–")
 
         tl = timeline.sort_values("window_start")
-        fig = px.area(tl, x="window_start", y="orders", hover_data={"revenue": ":,.0f"},
-                      labels={"window_start": "Event time (UTC)", "orders": "Orders"},
-                      title="Orders per 10-second window")
+        if len(tl) > 4 and not LIVE:
+            tl = tl.iloc[1:-1]  # drop the partial first and last windows of the replay
+        fig = px.area(tl, x="window_start", y="revenue", hover_data={"orders": ":,"},
+                      labels={"window_start": "Event time (UTC)", "revenue": "Revenue (R$)"},
+                      title="Revenue per 10-second event-time window")
         fig.update_traces(line_color=ui.ACCENT, fillcolor="rgba(37,99,235,0.15)")
         chart(fig, ui.H_SM)
         l, r = st.columns(2, gap="large")
@@ -302,9 +305,21 @@ with tab_sales:
     ui.note("Spark fits a linear slope to each category's revenue over the last six months; "
             "a slope above +5% of mean monthly revenue counts as rising, below -5% as falling.")
     tr = pq("category_trends").assign(category=lambda d: d.category.map(ui.pretty))
-    fig = px.bar(tr.sort_values("slope_pct"), x="slope_pct", y="category", color="trend", orientation="h",
-                 color_discrete_map=ui.TREND, labels={"slope_pct": "Trend slope (% of mean revenue per month)", "category": ""})
-    chart(fig, 22 * len(tr) + 90)
+    counts = tr.trend.value_counts()
+    c = st.columns(3)
+    c[0].metric("Rising categories", int(counts.get("rising", 0)))
+    c[1].metric("Stable categories", int(counts.get("stable", 0)))
+    c[2].metric("Falling categories", int(counts.get("falling", 0)))
+    show_all = st.toggle("Show every category", help="Off: the 8 fastest-rising and 8 fastest-falling only.")
+    d = tr.sort_values("slope_pct")
+    if not show_all:
+        d = pd.concat([d.head(8), d.tail(8)]).drop_duplicates("category")
+    fig = px.bar(d, x="slope_pct", y="category", color="trend", orientation="h", text_auto=".0f",
+                 color_discrete_map=ui.TREND, category_orders={"trend": ["rising", "stable", "falling"]},
+                 title="Fastest-moving categories over the last six months" if not show_all else "All categories",
+                 labels={"slope_pct": "Trend slope (% of mean revenue per month)", "category": "", "trend": ""})
+    fig.add_vline(x=0, line_color=ui.MUTED)
+    chart(fig, 24 * len(d) + 110)
     mon = pq("category_monthly")
     cats = sorted(mon.category.unique())
     pick = st.selectbox("Look at one category", cats, format_func=ui.pretty,
@@ -378,12 +393,18 @@ with tab_rev:
     l, r = st.columns(2, gap="large")
     if not dist.empty:
         with l:
-            chart(px.bar(dist, x="score", y="reviews", text="pct", title="Review score distribution (% of reviews on bars)",
-                         labels={"score": "Stars", "reviews": "Reviews"}), ui.H_SM)
+            dd = dist.assign(tone=dist.score.map(lambda v: "1-2 stars" if v <= 2 else ("3 stars" if v == 3 else "4-5 stars")))
+            fig = px.bar(dd, x="score", y="reviews", text="pct", color="tone", title="Review score distribution",
+                         color_discrete_map={"1-2 stars": ui.WARN, "3 stars": ui.NEUTRAL, "4-5 stars": ui.ACCENT},
+                         labels={"score": "Stars", "reviews": "Reviews", "tone": ""})
+            fig.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+            fig.update_layout(showlegend=False)
+            chart(fig, ui.H_SM)
     cr = jload("mongo/comment_rate_by_score.json")
     if not cr.empty:
-        fig = px.bar(cr, x="score", y="comment_pct", text_auto=".0f", title="Reviews with a written comment",
+        fig = px.bar(cr, x="score", y="comment_pct", text="comment_pct", title="Reviews with a written comment",
                      labels={"score": "Stars", "comment_pct": "With comment (%)"})
+        fig.update_traces(texttemplate="%{text:.0f}%", textposition="outside", marker_color=ui.NEUTRAL)
         with r:
             chart(fig, ui.H_SM)
     sc = jload("mongo/score_by_category.json")
@@ -392,7 +413,9 @@ with tab_rev:
         both["category"] = both.category.map(ui.pretty)
         chart(px.bar(both, x="avg_score", y="category", color="group", orientation="h",
                      title="Average review score by category (lowest and highest 8)", hover_data=["reviews"],
-                     labels={"avg_score": "Average stars", "category": ""}), ui.H_LG + 60)
+                     labels={"avg_score": "Average stars", "category": "", "group": ""},
+                     color_discrete_map={"Lowest rated": ui.WARN, "Highest rated": ui.ACCENT},
+                     text_auto=".2f", range_x=[3, 4.7]), ui.H_LG + 60)
     le = jload("mongo/late_effect_by_state.json")
     if not le.empty:
         d = le[le.state.isin(states)].melt(id_vars=["state", "n", "gap"], value_vars=["ontime_avg", "late_avg"])
