@@ -204,6 +204,16 @@ digraph {
         ui.insight("<b>Two in three customers buy only once.</b> K-means puts 67% of customers in one-time "
                    "groups; only 228 are loyal (3+ orders).")
 
+    st.markdown("#### What the data suggests doing next")
+    n = st.columns(3)
+    n[0].markdown(":material/local_shipping: **Fix delivery where it is slowest.** Alagoas, Maranhão, Ceará and Sergipe "
+                  "wait 21+ days on average and 15-24% of orders arrive late; faster shipping there protects "
+                  "review scores.")
+    n[1].markdown(":material/redeem: **Win the second order.** A follow-up offer to the 35,830 recent one-timers "
+                  "targets the biggest group that still remembers the shop.")
+    n[2].markdown(":material/notifications_active: **Alert on late orders early.** The stream already sees each "
+                  "order; flagging ones near their estimated date lets support step in before a 1-star review.")
+
 # ---------- live ----------
 with tab_live:
     ui.note("Gold tables written by the Kafka → Spark → Delta stream (lab 4). Times are event times in UTC.")
