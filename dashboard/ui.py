@@ -72,6 +72,10 @@ h1, h2, h3 {letter-spacing: -0.01em;}
   flex: 1 1 150px !important; min-width: 150px !important; width: auto !important;}
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .seg) > [data-testid="stColumn"] {
   flex: 1 1 220px !important; min-width: 220px !important; width: auto !important;}
+/* Side-by-side charts stack when there is not room for both */
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .stPlotlyChart) {flex-wrap: wrap; row-gap: 12px;}
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .stPlotlyChart) > [data-testid="stColumn"] {
+  flex: 1 1 380px !important; min-width: min(380px, 100%) !important; width: auto !important;}
 [data-testid="stMetricValue"] > div {overflow: visible; text-overflow: clip;}
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > [data-testid="stColumn"] > div,
 [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) [data-testid="stVerticalBlock"],

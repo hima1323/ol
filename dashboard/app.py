@@ -86,9 +86,14 @@ def chart(fig, height=None):
     """Every chart sits in its own bordered card, like a tile on a BI dashboard."""
     if height:
         fig.update_layout(height=height)
-    fig.update_layout(legend_title_text="")
+    # A vertical toolbar on the right keeps it from sitting on top of the chart title.
+    fig.update_layout(legend_title_text="", modebar_orientation="v")
+    fig.update_yaxes(automargin=True)
+    fig.update_xaxes(automargin=True)
     with st.container(border=True):
-        st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
+        st.plotly_chart(fig, width="stretch", config={
+            "displaylogo": False,
+            "modeBarButtonsToRemove": ["select2d", "lasso2d", "autoScale2d", "zoomIn2d", "zoomOut2d"]})
 
 
 # ---------- headline numbers ----------
