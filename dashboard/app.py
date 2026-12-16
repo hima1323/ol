@@ -13,7 +13,11 @@ import streamlit as st
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import importlib  # noqa: E402
 import ui  # noqa: E402
+
+# Reload ui.py on every run, so a new deploy never pairs a fresh app.py with an old ui module.
+ui = importlib.reload(ui)
 
 SNAP = HERE / "data"
 ROOT = HERE.parent
@@ -549,10 +553,18 @@ with tab_rev:
                      text_auto=".2f", range_x=[3, 4.7]), ui.H_LG + 60)
     le = jload("mongo/late_effect_by_state.json")
     if not le.empty:
-        d = le[le.state.isin(states)].melt(id_vars=["state", "n", "gap"], value_vars=["ontime_avg", "late_avg"])
+        shown = le[le.state.isin(states)]
+    if not le.empty and shown.empty:
+        st.info("The on-time vs late comparison covers the 17 states with enough late orders. "
+                "None of the selected states is among them.", icon=":material/info:")
+    elif not le.empty:
+        g_lo, g_hi = shown.gap.min(), shown.gap.max()
+        gap_title = (f"Late deliveries cost {g_lo:.1f} to {g_hi:.1f} stars in each state shown"
+                     if len(shown) > 1 else f"Late deliveries cost {g_hi:.1f} stars here")
+        d = shown.melt(id_vars=["state", "n", "gap"], value_vars=["ontime_avg", "late_avg"])
         d["variable"] = d.variable.map({"ontime_avg": "On time", "late_avg": "Late"})
         chart(px.bar(d, x="state", y="value", color="variable", barmode="group",
-                     title="Late deliveries cost 1.4 to 2.1 stars in every large state",
+                     title=gap_title,
                      labels={"state": "", "value": "Average stars", "variable": ""}), ui.H_MD)
 
 # ---------- performance & recovery ----------
