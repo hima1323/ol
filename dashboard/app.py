@@ -163,14 +163,14 @@ with tab_over:
     mrv = mrv[mrv.month >= "2017-01"] if not mrv.empty else mrv
     spark = lambda df, col: df[col].tolist() if not df.empty else None
     c = st.columns(5)
-    c[0].metric("Orders processed", f"{N_ORDERS:,}", chart_data=spark(gm, "orders"), chart_type="area",
+    c[0].metric("Orders", f"{N_ORDERS:,}", chart_data=spark(gm, "orders"), chart_type="area",
                 help="All orders replayed through Kafka. Sparkline: delivered orders per month, Jan 2017 to Aug 2018.")
     c[1].metric("Revenue (GMV)", ui.brl(GMV), chart_data=spark(gm, "gmv"), chart_type="area",
                 help="Total payment value. Sparkline: monthly GMV.")
     aov = (gm.gmv / gm.orders.where(gm.orders > 0)).round(2).tolist() if not gm.empty else None
-    c[2].metric("Average order value", ui.brl(GMV / max(N_ORDERS, 1), 2), chart_data=aov, chart_type="area",
+    c[2].metric("Order value", ui.brl(GMV / max(N_ORDERS, 1), 2), chart_data=aov, chart_type="area",
                 help="Revenue divided by orders. Sparkline: monthly average order value.")
-    c[3].metric("Average review", f"{AVG_SCORE:.2f} / 5" if AVG_SCORE else "–", chart_data=spark(mrv, "avg_score"),
+    c[3].metric("Review score", f"{AVG_SCORE:.2f} / 5" if AVG_SCORE else "–", chart_data=spark(mrv, "avg_score"),
                 help="Mean review score from MongoDB. Sparkline: monthly average.")
     c[4].metric("Late deliveries", f"{LATE_PCT:.1f}%" if LATE_PCT else "–",
                 help="Share of reviewed orders delivered after the estimated date.")
@@ -253,10 +253,10 @@ with tab_live:
             tot = {**tot, "last_event": str(end)}
             st.progress(i / len(tl_all), text=f"Replaying window {i} of {len(tl_all)}")
         c = st.columns(4)
-        c[0].metric("Orders streamed so far", f"{orders:,}")
+        c[0].metric("Orders so far", f"{orders:,}")
         c[1].metric("Revenue", ui.brl(revenue))
-        c[2].metric("Average order value", ui.brl(revenue / max(orders, 1), 2))
-        c[3].metric("Last event (UTC)", str(tot.get("last_event", ""))[11:19] or "–")
+        c[2].metric("Order value", ui.brl(revenue / max(orders, 1), 2), help="Average value per order.")
+        c[3].metric("Last event", str(tot.get("last_event", ""))[11:19] or "–", help="Event time of the newest order, in UTC.")
 
         tl = timeline.sort_values("window_start")
         if len(tl) > 4 and not LIVE and not replay:
