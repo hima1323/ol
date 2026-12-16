@@ -111,7 +111,8 @@ def brl(x, digits=0):
     return f"R$ {x:,.{digits}f}"
 
 
-def segment_card(name, big, share, stats, action):
-    st.markdown(f'<div class="seg"><div class="name">{name}</div><div class="big">{big}</div>'
+def segment_card(name, big, share, stats, action, accent=None):
+    style = f' style="border-top: 4px solid {accent}"' if accent else ""
+    st.markdown(f'<div class="seg"{style}><div class="name">{name}</div><div class="big">{big}</div>'
                 f'<div class="sub">{share}</div><div class="sub">{stats}</div>'
                 f'<div class="act">{action}</div></div>', unsafe_allow_html=True)

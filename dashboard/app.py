@@ -418,6 +418,8 @@ with tab_sales:
 with tab_cust:
     ui.note("Spark MLlib K-means on recency, frequency and monetary value (RFM), standardised; k=5 chosen by silhouette score.")
     prof = jload("cluster_profiles.json")
+    SEG_COLORS = {"Recent one-timers": "#0891B2", "Lapsed one-timers": ui.WARN, "Big spenders": ui.ACCENT,
+                  "Repeat buyers": "#7C3AED", "Loyal (3+ orders)": "#059669"}  # lapsed = warning, loyal = good
     ACTIONS = {"Recent one-timers": "Send a second-order coupon while they still remember the shop.",
                "Lapsed one-timers": "Win-back campaign; many may never return.",
                "Big spenders": "High basket value: premium picks and free shipping.",
@@ -429,7 +431,7 @@ with tab_cust:
         with col:
             ui.segment_card(p.segment, f"{p.customers:,}", f"{p.customers / total_c:.1%} of customers",
                             f"{p.frequency:.1f} orders · {ui.brl(p.monetary, 0)} spent · {p.recency:.0f} days ago",
-                            ACTIONS.get(p.segment, ""))
+                            ACTIONS.get(p.segment, ""), accent=SEG_COLORS.get(p.segment))
     repeat = prof.loc[prof.frequency >= 2, "customers"].sum() / total_c
     ui.insight(f"<b>Only {repeat:.1%} of customers ever came back.</b> Growth here depends on a second order: "
                "the two one-time groups are the biggest lever.")
@@ -441,7 +443,6 @@ with tab_cust:
             "frequency": st.column_config.NumberColumn("Orders per customer", format="%.1f"),
             "monetary": st.column_config.NumberColumn("Total spend", format="R$ %.2f"),
         })
-    SEG_COLORS = dict(zip(prof.sort_values("customers", ascending=False).segment, ui.PALETTE))
     l, r = st.columns(2, gap="large")
     sizes = pq("segment_sizes")
     with l:
