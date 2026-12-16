@@ -456,6 +456,33 @@ with tab_cust:
                          title="Recency vs spend (4,000-customer sample)", hover_data=["frequency", "state"],
                          labels={"recency": "Days since last order", "monetary": "Total spend (R$, log)"}), ui.H_MD)
 
+    st.markdown("#### Segment explorer")
+    seg_names = prof.sort_values("customers", ascending=False).segment.tolist()
+    pick_seg = st.segmented_control("Segment", seg_names, default=seg_names[0], key="seg_pick",
+                                    label_visibility="collapsed") or seg_names[0]
+    ss = pq("segments_sample")
+    ss = ss[(ss.segment == pick_seg) & ss.state.isin(states)]
+    if ss.empty:
+        st.info(EMPTY, icon=":material/filter_alt_off:")
+    else:
+        if len(ss) < 30:
+            ui.note(f"Only {len(ss)} customers of this segment are in the 4,000-customer sample, so read these shapes loosely.")
+        l, r = st.columns(2, gap="large")
+        fig = px.histogram(ss[ss.monetary <= ss.monetary.quantile(0.99)], x="monetary", nbins=30, title=f"{pick_seg}: how much each customer spent (top 1% hidden)",
+                           labels={"monetary": "Total spend (R$)", "count": "Customers"},
+                           color_discrete_sequence=[SEG_COLORS.get(pick_seg, ui.ACCENT)])
+        fig.update_layout(yaxis_title="Customers", bargap=0.05)
+        fig.update_xaxes(range=[0, float(ss.monetary.quantile(0.99)) * 1.05])  # hide the extreme 1% tail
+        with l:
+            chart(fig, ui.H_SM)
+        top_st = (ss.state.value_counts(normalize=True).head(8).mul(100).rename_axis("state")
+                  .reset_index(name="share"))
+        fig = px.bar(top_st, x="state", y="share", text_auto=".0f", title=f"{pick_seg}: where they live (top 8 states)",
+                     labels={"state": "", "share": "Share of segment (%)"},
+                     color_discrete_sequence=[SEG_COLORS.get(pick_seg, ui.ACCENT)])
+        with r:
+            chart(fig, ui.H_SM)
+
 # ---------- reviews ----------
 with tab_rev:
     ui.note("Aggregation pipelines run on the MongoDB reviews collection (lab 3).")
