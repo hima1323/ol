@@ -635,7 +635,7 @@ with tab_ops:
                 "and once more with the checkpoint deleted.")
         w, n = rec["with_checkpoint"], rec["checkpoint_lost"]
         c = st.columns(4)
-        c[0].metric("Rows when killed", f"{rec['rows_at_crash']:,}",
+        c[0].metric("Rows at crash", f"{rec['rows_at_crash']:,}",
                     help=f"Rows in the sink when the job was killed, out of {w['expected']:,} expected.")
         c[1].metric("Rows after restart", f"{w['rows']:,}", "exactly once", delta_color="off")
         c[2].metric("Catch-up time", f"{rec.get('catch_up_seconds', 0):.0f} s")
