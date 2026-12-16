@@ -21,7 +21,7 @@ def register_template():
         font=dict(family="Inter, Segoe UI, Helvetica, Arial, sans-serif", size=13, color=INK),
         title=dict(font=dict(size=15, color=INK), x=0, xanchor="left", y=0.97),
         colorway=PALETTE,
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF",  # white tiles stay readable if a viewer picks dark mode
         margin=dict(l=10, r=10, t=48, b=10),
         xaxis=dict(gridcolor=GRID, zeroline=False, linecolor=GRID, title_font=dict(color=MUTED, size=12),
                    hoverformat=",.2~f", tickfont=dict(color="#334155")),
@@ -39,7 +39,7 @@ CSS = """
 <style>
 .block-container {padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1400px;}
 h1, h2, h3 {letter-spacing: -0.01em;}
-[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 12px;}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 12px; background: #FFFFFF;}
 *:focus-visible {outline: 2px solid #2563EB !important; outline-offset: 2px;}
 [data-testid="stMetric"] {
   background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px;
