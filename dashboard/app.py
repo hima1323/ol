@@ -189,14 +189,14 @@ with tab_live:
                       labels={"window_start": "Event time (UTC)", "orders": "Orders"},
                       title="Orders per 10-second window")
         fig.update_traces(line_color=ui.ACCENT, fillcolor="rgba(37,99,235,0.15)")
-        chart(fig, 320)
+        chart(fig, ui.H_SM)
         l, r = st.columns(2, gap="large")
         top = cat.sort_values("revenue", ascending=False).head(top_n).assign(category=lambda d: d.category.map(ui.pretty))
         fig = px.bar(top, x="revenue", y="category", orientation="h", title=f"Top {top_n} categories by revenue",
                      labels={"revenue": "Revenue (R$)", "category": ""}, text_auto=".3s")
         fig.update_yaxes(autorange="reversed")
         with l:
-            chart(fig, 420)
+            chart(fig, ui.H_LG)
         g = state[state.customer_state.isin(states)].copy()
         g["lat"] = g.customer_state.map(lambda s: STATES.get(s, (None, None))[0])
         g["lon"] = g.customer_state.map(lambda s: STATES.get(s, (None, None))[1])
@@ -208,8 +208,8 @@ with tab_live:
         fig.update_geos(scope="south america", fitbounds="locations", showcountries=True,
                         landcolor="#F8FAFC", countrycolor="#CBD5E1", showocean=False, bgcolor="rgba(0,0,0,0)")
         with r:
-            chart(fig, 420)
-        st.markdown("##### Latest orders")
+            chart(fig, ui.H_LG)
+        st.markdown("#### Latest orders")
         lt = latest[latest.customer_state.isin(states)].sort_values("event_time", ascending=False).head(15)
         st.dataframe(lt, width="stretch", hide_index=True, column_config={
             "order_id": st.column_config.TextColumn("Order"),
@@ -220,6 +220,8 @@ with tab_live:
             "n_items": st.column_config.NumberColumn("Items"),
             "event_time": st.column_config.DatetimeColumn("Event time", format="HH:mm:ss"),
         })
+        st.download_button("Download these orders (CSV)", lt.to_csv(index=False), "latest_orders.csv",
+                           "text/csv", icon=":material/download:")
     live_panel()
 
 # ---------- sales ----------
@@ -230,7 +232,7 @@ with tab_sales:
         fig = px.line(gmv, x="order_month", y="gmv", markers=True, title="Monthly gross merchandise value",
                       labels={"order_month": "", "gmv": "GMV (R$)"})
         fig.update_traces(line_color=ui.ACCENT, line_width=3)
-        chart(fig, 340)
+        chart(fig, ui.H_SM)
     l, r = st.columns(2, gap="large")
     rbs = jload("sql/revenue_by_state.json")
     if not rbs.empty:
@@ -238,16 +240,32 @@ with tab_sales:
         with l:
             chart(px.bar(d, x="state", y="revenue", hover_data=["orders", "avg_order_value"], text_auto=".3s",
                          title=f"Revenue by state (top {top_n}, delivered orders)",
-                         labels={"state": "", "revenue": "Revenue (R$)"}), 380)
+                         labels={"state": "", "revenue": "Revenue (R$)"}), ui.H_MD)
     late = jload("sql/late_delivery_by_state.json")
     if not late.empty:
         d = late[late.state.isin(states)].sort_values("late_pct", ascending=False).head(top_n)
         fig = px.bar(d, x="state", y="late_pct", hover_data=["avg_days", "delivered"], text_auto=".1f",
                      title=f"Share of deliveries that arrived late (top {top_n} states)",
                      labels={"state": "", "late_pct": "Late (%)"})
-        fig.update_traces(marker_color=ui.PALETTE[1])
+        fig.update_traces(marker_color=ui.WARN)
         with r:
-            chart(fig, 380)
+            chart(fig, ui.H_MD)
+
+    topc = jload("sql/top_categories.json")
+    if not topc.empty:
+        st.markdown("#### Best-selling categories")
+        topc = topc.assign(category=topc.category.map(ui.pretty),
+                           share=topc.revenue / topc.revenue.max(),
+                           avg_price=topc.revenue / topc.items_sold)
+        st.dataframe(topc[["category", "revenue", "share", "items_sold", "avg_price"]], hide_index=True,
+                     width="stretch", column_config={
+                         "category": "Category",
+                         "revenue": st.column_config.NumberColumn("Revenue", format="R$ %.0f"),
+                         "share": st.column_config.ProgressColumn("vs. top category", min_value=0, max_value=1,
+                                                                  format="percent"),
+                         "items_sold": st.column_config.NumberColumn("Items sold", format="%d"),
+                         "avg_price": st.column_config.NumberColumn("Avg item price", format="R$ %.2f"),
+                     })
 
     st.markdown("#### How customers pay")
     pay = jload("sql/payment_mix.json")
@@ -257,7 +275,7 @@ with tab_sales:
         fig = px.pie(pay, names="method", values="value", hole=0.6, title="Share of payment value")
         fig.update_traces(textinfo="percent+label", showlegend=False)
         with l:
-            chart(fig, 340)
+            chart(fig, ui.H_SM)
         with r:
             st.dataframe(pay[["method", "payments", "value", "avg_installments"]], hide_index=True, width="stretch",
                          column_config={
@@ -277,8 +295,8 @@ with tab_sales:
         fig = px.bar(s, x="revenue", y="state", orientation="h", text="seller", hover_data=["seller_id"],
                      labels={"revenue": "Revenue (R$)", "state": ""})
         fig.update_yaxes(autorange="reversed")
-        fig.update_traces(textposition="inside", insidetextanchor="start", marker_color=ui.PALETTE[2])
-        chart(fig, 360)
+        fig.update_traces(textposition="inside", insidetextanchor="start", marker_color=ui.ACCENT)
+        chart(fig, ui.H_SM)
 
     st.markdown("#### Category trend detection")
     ui.note("Spark fits a linear slope to each category's revenue over the last six months; "
@@ -286,7 +304,7 @@ with tab_sales:
     tr = pq("category_trends").assign(category=lambda d: d.category.map(ui.pretty))
     fig = px.bar(tr.sort_values("slope_pct"), x="slope_pct", y="category", color="trend", orientation="h",
                  color_discrete_map=ui.TREND, labels={"slope_pct": "Trend slope (% of mean revenue per month)", "category": ""})
-    chart(fig, 760)
+    chart(fig, 22 * len(tr) + 90)
     mon = pq("category_monthly")
     cats = sorted(mon.category.unique())
     pick = st.selectbox("Look at one category", cats, format_func=ui.pretty,
@@ -299,8 +317,8 @@ with tab_sales:
     spikes = m[m.spike]
     if len(spikes):
         fig.add_scatter(x=spikes.order_month, y=spikes.revenue, mode="markers",
-                        marker=dict(size=14, symbol="star", color=ui.PALETTE[1]), name="Spike (z > 2)")
-    chart(fig, 360)
+                        marker=dict(size=14, symbol="star", color=ui.WARN), name="Spike (z > 2)")
+    chart(fig, ui.H_SM)
 
 # ---------- customers ----------
 with tab_cust:
@@ -331,13 +349,13 @@ with tab_cust:
     sizes = pq("segment_sizes")
     with l:
         chart(px.pie(sizes, names="segment", values="customers", title="Customers per segment", hole=0.55,
-                     color="segment", color_discrete_map=SEG_COLORS), 400)
+                     color="segment", color_discrete_map=SEG_COLORS), ui.H_MD)
     smp = pq("segments_sample")
     smp = smp[smp.state.isin(states)]
     with r:
         chart(px.scatter(smp, x="recency", y="monetary", color="segment", color_discrete_map=SEG_COLORS, log_y=True, opacity=0.55,
                          title="Recency vs spend (4,000-customer sample)", hover_data=["frequency", "state"],
-                         labels={"recency": "Days since last order", "monetary": "Total spend (R$, log)"}), 400)
+                         labels={"recency": "Days since last order", "monetary": "Total spend (R$, log)"}), ui.H_MD)
 
 # ---------- reviews ----------
 with tab_rev:
@@ -353,7 +371,7 @@ with tab_rev:
         fig.update_layout(title="Reviews per month and average score")
         fig.update_yaxes(title_text="Reviews", secondary_y=False)
         fig.update_yaxes(title_text="Average stars", range=[3, 5], secondary_y=True, showgrid=False)
-        chart(fig, 340)
+        chart(fig, ui.H_SM)
         worst = mr.loc[mr.avg_score.idxmin()]
         ui.insight(f"<b>The weakest month was {pd.Timestamp(worst.month).strftime('%B %Y')}</b> at "
                    f"{worst.avg_score:.2f} stars, while review volume stayed near its peak.")
@@ -361,28 +379,27 @@ with tab_rev:
     if not dist.empty:
         with l:
             chart(px.bar(dist, x="score", y="reviews", text="pct", title="Review score distribution (% of reviews on bars)",
-                         labels={"score": "Stars", "reviews": "Reviews"}), 360)
+                         labels={"score": "Stars", "reviews": "Reviews"}), ui.H_SM)
     cr = jload("mongo/comment_rate_by_score.json")
     if not cr.empty:
         fig = px.bar(cr, x="score", y="comment_pct", text_auto=".0f", title="Reviews with a written comment",
                      labels={"score": "Stars", "comment_pct": "With comment (%)"})
-        fig.update_traces(marker_color=ui.PALETTE[1])
         with r:
-            chart(fig, 360)
+            chart(fig, ui.H_SM)
     sc = jload("mongo/score_by_category.json")
     if not sc.empty:
         both = pd.concat([sc.head(8).assign(group="Lowest rated"), sc.tail(8).assign(group="Highest rated")])
         both["category"] = both.category.map(ui.pretty)
         chart(px.bar(both, x="avg_score", y="category", color="group", orientation="h",
                      title="Average review score by category (lowest and highest 8)", hover_data=["reviews"],
-                     labels={"avg_score": "Average stars", "category": ""}), 480)
+                     labels={"avg_score": "Average stars", "category": ""}), ui.H_LG + 60)
     le = jload("mongo/late_effect_by_state.json")
     if not le.empty:
         d = le[le.state.isin(states)].melt(id_vars=["state", "n", "gap"], value_vars=["ontime_avg", "late_avg"])
         d["variable"] = d.variable.map({"ontime_avg": "On time", "late_avg": "Late"})
         chart(px.bar(d, x="state", y="value", color="variable", barmode="group",
                      title="Late deliveries cost 1.4 to 2.1 stars in every large state",
-                     labels={"state": "", "value": "Average stars", "variable": ""}), 380)
+                     labels={"state": "", "value": "Average stars", "variable": ""}), ui.H_MD)
 
 # ---------- performance & recovery ----------
 with tab_ops:
@@ -406,7 +423,7 @@ with tab_ops:
         fig.update_traces(marker_color=[ui.ACCENT if e == "full pipeline" else ui.NEUTRAL for e in d.experiment],
                           textposition="outside")
         fig.add_vline(x=1, line_dash="dot", line_color=ui.MUTED)
-        chart(fig, 340)
+        chart(fig, ui.H_SM)
         with st.expander("Timings and what changed"):
             st.dataframe(opt, width="stretch", hide_index=True, column_config={
                 "experiment": "Experiment", "change": "What changed",
@@ -431,22 +448,22 @@ with tab_ops:
                               "rows": [rec["rows_at_crash"], w["rows"], n["rows"]],
                               "kind": ["partial", "correct", "wrong"]})
         fig = px.bar(steps, x="step", y="rows", color="kind", text_auto=",",
-                     color_discrete_map={"partial": ui.NEUTRAL, "correct": ui.ACCENT, "wrong": ui.PALETTE[1]},
+                     color_discrete_map={"partial": ui.NEUTRAL, "correct": ui.ACCENT, "wrong": ui.WARN},
                      title="Rows in the Delta sink at each step", labels={"step": "", "rows": "Rows"})
         fig.add_hline(y=w["expected"], line_dash="dash", line_color=ui.MUTED,
                       annotation_text=f"expected {w['expected']:,}", annotation_position="top left")
         fig.update_layout(showlegend=False)
         with l:
-            chart(fig, 360)
+            chart(fig, ui.H_SM)
         tt = rec["time_travel"]
         tv = pd.DataFrame([{"state": k.capitalize(), **tt[k]} for k in ["good", "corrupted", "restored"]])
         fig = px.bar(tv, x="state", y="revenue", text_auto=".3s", color="state",
-                     color_discrete_map={"Good": ui.ACCENT, "Corrupted": ui.PALETTE[1], "Restored": ui.ACCENT},
+                     color_discrete_map={"Good": ui.ACCENT, "Corrupted": ui.WARN, "Restored": ui.ACCENT},
                      hover_data=["rows"], title=f"Delta time travel: RESTORE to version {tt.get('good_version', '')}",
                      labels={"state": "", "revenue": "Table revenue (R$)"})
         fig.update_layout(showlegend=False)
         with r:
-            chart(fig, 360)
+            chart(fig, ui.H_SM)
         ui.insight("<b>The checkpoint is what makes recovery exact.</b> With it, the restarted job wrote every order "
                    "once; without it, Kafka replayed from the start and every order landed twice. A bad overwrite "
                    "was undone in one RESTORE command.")

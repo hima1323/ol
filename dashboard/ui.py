@@ -10,6 +10,8 @@ WARN = "#D97706"
 NEUTRAL = "#64748B"
 PALETTE = [ACCENT, WARN, "#059669", "#7C3AED", "#DC2626", "#0891B2", "#475569", "#DB2777"]
 TREND = {"rising": ACCENT, "stable": NEUTRAL, "falling": WARN}
+# Chart heights: one small/medium/large scale so tiles side by side line up.
+H_SM, H_MD, H_LG = 340, 380, 420
 INK, MUTED, GRID = "#0F172A", "#64748B", "#E2E8F0"
 
 
