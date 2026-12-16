@@ -88,6 +88,10 @@ def chart(fig, height=None):
         fig.update_layout(height=height)
     # A vertical toolbar on the right keeps it from sitting on top of the chart title.
     fig.update_layout(legend_title_text="", modebar_orientation="v")
+    if "<br>" in (fig.layout.title.text or ""):
+        fig.update_layout(margin_t=72)  # room for the subtitle line
+    # Keep bar labels horizontal; rotated numbers are hard to read.
+    fig.update_traces(textangle=0, selector=dict(type="bar"))
     fig.update_yaxes(automargin=True)
     fig.update_xaxes(automargin=True)
     with st.container(border=True):
@@ -333,13 +337,13 @@ with tab_sales:
             d = rbs[rbs.state.isin(states)].head(top_n)
             with l:
                 chart(px.bar(d, x="state", y="revenue", hover_data=["orders", "avg_order_value"], text_auto=".3s",
-                             title=f"Revenue by state (top {top_n}, delivered orders)",
+                             title=f"Revenue by state<br><sup>Top {top_n}, delivered orders</sup>",
                              labels={"state": "", "revenue": "Revenue (R$)"}), ui.H_MD)
         late = jload("sql/late_delivery_by_state.json")
         if not late.empty:
             d = late[late.state.isin(states)].sort_values("late_pct", ascending=False).head(top_n)
             fig = px.bar(d, x="state", y="late_pct", hover_data=["avg_days", "delivered"], text_auto=".1f",
-                         title=f"Share of deliveries that arrived late (top {top_n} states)",
+                         title=f"Share of deliveries that arrived late<br><sup>Top {top_n} states, %</sup>",
                          labels={"state": "", "late_pct": "Late (%)"})
             fig.update_traces(marker_color=ui.WARN)
             with r:
@@ -350,7 +354,7 @@ with tab_sales:
             fig = px.scatter(d2, x="avg_days", y="late_pct", size="delivered", text="state", hover_name="name",
                              size_max=48, hover_data={"delivered": ":,", "state": False},
                              labels={"avg_days": "Average days from purchase to delivery", "late_pct": "Late (%)"},
-                             title="States with longer delivery times tend to see more late orders (bubble size = orders)")
+                             title="Slower states have more late orders<br><sup>Bubble size = orders</sup>")
             fig.update_traces(marker=dict(color=ui.ACCENT, opacity=0.55, line=dict(width=1, color="white")),
                               textposition="top center", textfont=dict(size=11))
             chart(fig, ui.H_LG)
@@ -495,7 +499,7 @@ with tab_cust:
         if len(ss) < 30:
             ui.note(f"Only {len(ss)} customers of this segment are in the 4,000-customer sample, so read these shapes loosely.")
         l, r = st.columns(2, gap="large")
-        fig = px.histogram(ss[ss.monetary <= ss.monetary.quantile(0.99)], x="monetary", nbins=30, title=f"{pick_seg}: how much each customer spent (top 1% hidden)",
+        fig = px.histogram(ss[ss.monetary <= ss.monetary.quantile(0.99)], x="monetary", nbins=30, title=f"{pick_seg}: spend per customer<br><sup>Top 1% hidden</sup>",
                            labels={"monetary": "Total spend (R$)", "count": "Customers"},
                            color_discrete_sequence=[SEG_COLORS.get(pick_seg, ui.ACCENT)])
         fig.update_layout(yaxis_title="Customers", bargap=0.05)
@@ -504,7 +508,7 @@ with tab_cust:
             chart(fig, ui.H_SM)
         top_st = (ss.state.value_counts(normalize=True).head(8).mul(100).rename_axis("state")
                   .reset_index(name="share"))
-        fig = px.bar(top_st, x="state", y="share", text_auto=".0f", title=f"{pick_seg}: where they live (top 8 states)",
+        fig = px.bar(top_st, x="state", y="share", text_auto=".0f", title=f"{pick_seg}: where they live<br><sup>Top 8 states, % of segment</sup>",
                      labels={"state": "", "share": "Share of segment (%)"},
                      color_discrete_sequence=[SEG_COLORS.get(pick_seg, ui.ACCENT)])
         with r:
@@ -554,7 +558,7 @@ with tab_rev:
         both = pd.concat([sc.head(8).assign(group="Lowest rated"), sc.tail(8).assign(group="Highest rated")])
         both["category"] = both.category.map(ui.pretty)
         chart(px.bar(both, x="avg_score", y="category", color="group", orientation="h",
-                     title="Average review score by category (lowest and highest 8)", hover_data=["reviews"],
+                     title="Average review score by category<br><sup>Lowest and highest 8</sup>", hover_data=["reviews"],
                      labels={"avg_score": "Average stars", "category": "", "group": ""},
                      color_discrete_map={"Lowest rated": ui.WARN, "Highest rated": ui.ACCENT},
                      text_auto=".2f", range_x=[3, 4.7]), ui.H_LG + 60)
