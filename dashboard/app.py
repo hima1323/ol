@@ -302,6 +302,16 @@ with tab_sales:
         with r:
             chart(fig, ui.H_MD)
 
+        st.markdown("#### Delivery time vs. lateness")
+        d2 = late[late.state.isin(states)].assign(name=lambda x: x.state.map(STATE_NAMES))
+        fig = px.scatter(d2, x="avg_days", y="late_pct", size="delivered", text="state", hover_name="name",
+                         size_max=48, hover_data={"delivered": ":,", "state": False},
+                         labels={"avg_days": "Average days from purchase to delivery", "late_pct": "Late (%)"},
+                         title="States with longer delivery times tend to see more late orders (bubble size = orders)")
+        fig.update_traces(marker=dict(color=ui.ACCENT, opacity=0.55, line=dict(width=1, color="white")),
+                          textposition="top center", textfont=dict(size=11))
+        chart(fig, ui.H_LG)
+
     topc = jload("sql/top_categories.json")
     if not topc.empty:
         st.markdown("#### Best-selling categories")
