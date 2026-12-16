@@ -562,6 +562,15 @@ with tab_ops:
                           textposition="outside")
         fig.add_vline(x=1, line_dash="dot", line_color=ui.MUTED)
         chart(fig, ui.H_SM)
+        WHY = {"broadcast join": "Ships the small products and sellers tables to every executor, so the big table never shuffles.",
+               "shuffle partitions": "The default 200 partitions are mostly tiny tasks on one machine; 8 is two per core.",
+               "cache reused data": "The expensive join runs once and later queries read it from memory.",
+               "partition pruning": "Data is split by order month on disk, so a one-month query opens one folder."}
+        cards = st.columns(len(WHY))
+        for col, (_, o) in zip(cards, opt[opt.experiment.isin(WHY)].iterrows()):
+            with col:
+                ui.segment_card(o.experiment.capitalize(), f"{o.speedup:.1f}× faster",
+                                f"{o.baseline_s:.2f} s → {o.optimised_s:.2f} s", o.change, WHY[o.experiment])
         with st.expander("Timings and what changed"):
             st.dataframe(opt, width="stretch", hide_index=True, column_config={
                 "experiment": "Experiment", "change": "What changed",
