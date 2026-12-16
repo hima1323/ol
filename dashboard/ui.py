@@ -23,8 +23,10 @@ def register_template():
         colorway=PALETTE,
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         margin=dict(l=10, r=10, t=48, b=10),
-        xaxis=dict(gridcolor=GRID, zeroline=False, linecolor=GRID, title_font=dict(color=MUTED, size=12)),
-        yaxis=dict(gridcolor=GRID, zeroline=False, linecolor=GRID, title_font=dict(color=MUTED, size=12)),
+        xaxis=dict(gridcolor=GRID, zeroline=False, linecolor=GRID, title_font=dict(color=MUTED, size=12),
+                   hoverformat=",.2~f", tickfont=dict(color="#334155")),
+        yaxis=dict(gridcolor=GRID, zeroline=False, linecolor=GRID, title_font=dict(color=MUTED, size=12),
+                   hoverformat=",.2~f", tickfont=dict(color="#334155")),
         legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title_text=""),
         hoverlabel=dict(bgcolor="white", bordercolor=GRID, font=dict(color=INK)),
         bargap=0.25,
@@ -63,6 +65,11 @@ h1, h2, h3 {letter-spacing: -0.01em;}
 .seg .sub {color:#475569; font-size:0.82rem;}
 .seg .act {color:#1E293B; font-size:0.85rem; margin-top:8px; border-top:1px dashed #CBD5E1; padding-top:8px;}
 footer {visibility: hidden;}
+@media (max-width: 640px) {
+  .block-container {padding-left: 0.8rem; padding-right: 0.8rem; padding-top: 1rem;}
+  .hero {padding: 16px 16px;} .hero h1 {font-size: 1.4rem;} .hero p {font-size: 0.92rem;}
+  [data-testid="stMetricValue"] {font-size: 1.35rem;}
+}
 </style>
 """
 

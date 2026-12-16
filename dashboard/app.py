@@ -102,6 +102,11 @@ with st.sidebar:
         st.success(f"Live: Delta tables, refreshed every {REFRESH}s")
     else:
         st.info("Snapshot of a full pipeline run. Set `DASH_SOURCE=live` locally to read Delta tables as they stream.")
+    with st.expander("How to read this dashboard"):
+        st.markdown("- **Overview** sums up the run and the main findings.\n"
+                    "- Each later tab maps to one or more labs; the grey line under each heading says how the numbers were made.\n"
+                    "- Hover any chart for exact values; drag to zoom, double-click to reset.\n"
+                    "- Filters here apply to the state charts, the customer sample and the order tables.")
     st.markdown(f"[Source code on GitHub]({REPO})")
 
 # ---------- header ----------
@@ -174,11 +179,30 @@ digraph {
 # ---------- live ----------
 with tab_live:
     ui.note("Gold tables written by the Kafka → Spark → Delta stream (lab 4). Times are event times in UTC.")
+    if not LIVE:
+        replay = st.toggle("Replay the stream", help="Plays back the recorded run one 10-second window per second, "
+                                                     "so you can watch the totals and the timeline build up.")
+        if not replay:
+            st.session_state.pop("replay_i", None)
+    else:
+        replay = False
 
-    @st.fragment(run_every=REFRESH if LIVE else None)
+    @st.fragment(run_every=REFRESH if LIVE else (1 if replay else None))
     def live_panel():
         cat, state, timeline, latest, tot = live_tables()
         orders, revenue = tot.get("orders", 0), tot.get("revenue", 0.0)
+        if replay:
+            tl_all = timeline.sort_values("window_start").reset_index(drop=True)
+            i = st.session_state.get("replay_i", 0) + 1
+            if i > len(tl_all):
+                i = 1
+            st.session_state.replay_i = i
+            timeline = tl_all.iloc[:i]
+            orders, revenue = int(timeline.orders.sum()), float(timeline.revenue.sum())
+            end = timeline.window_start.max() + pd.Timedelta(seconds=10)
+            latest = latest[pd.to_datetime(latest.event_time, utc=True) <= end]
+            tot = {**tot, "last_event": str(end)}
+            st.progress(i / len(tl_all), text=f"Replaying window {i} of {len(tl_all)}")
         c = st.columns(4)
         c[0].metric("Orders streamed", f"{orders:,}")
         c[1].metric("Revenue", ui.brl(revenue))
@@ -186,7 +210,7 @@ with tab_live:
         c[3].metric("Last event (UTC)", str(tot.get("last_event", ""))[11:19] or "–")
 
         tl = timeline.sort_values("window_start")
-        if len(tl) > 4 and not LIVE:
+        if len(tl) > 4 and not LIVE and not replay:
             tl = tl.iloc[1:-1]  # drop the partial first and last windows of the replay
         fig = px.area(tl, x="window_start", y="revenue", hover_data={"orders": ":,"},
                       labels={"window_start": "Event time (UTC)", "revenue": "Revenue (R$)"},
