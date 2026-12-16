@@ -38,6 +38,7 @@ STATE_NAMES = {"AC": "Acre", "AL": "Alagoas", "AP": "Amapá", "AM": "Amazonas", 
 st.set_page_config(page_title="Olist Real-Time Analytics", page_icon="📦", layout="wide",
                    menu_items={"About": "Olist big data labs 1-5: Kafka, Spark, Delta Lake, MongoDB, Streamlit."})
 ui.apply()
+st.logo(str(HERE / "assets" / "logo.svg"), icon_image=str(HERE / "assets" / "icon.svg"), size="large")
 
 
 # ---------- data ----------
@@ -97,7 +98,6 @@ LATE_PCT = float(rvl.loc[rvl.delivery == "late", "reviews"].sum() / rvl.reviews.
 
 # ---------- sidebar ----------
 with st.sidebar:
-    st.markdown("### 📦 Olist analytics")
     st.caption("Big data labs 1-5 on the Olist Brazilian e-commerce dataset (99k orders, 2016-2018).")
     st.markdown("**Filters**")
     all_states = sorted(STATES)

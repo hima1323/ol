@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="40" viewBox="0 0 220 40" role="img" aria-label="Olist analytics">
+  <rect x="2" y="4" width="32" height="32" rx="8" fill="#2563EB"/>
+  <rect x="9" y="22" width="4" height="8" rx="1.5" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="4" height="14" rx="1.5" fill="#FFFFFF"/>
+  <rect x="23" y="10" width="4" height="20" rx="1.5" fill="#FFFFFF"/>
+  <text x="44" y="27" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="650" fill="#0F172A">Olist analytics</text>
+</svg>
