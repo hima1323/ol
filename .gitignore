@@ -1,0 +1,12 @@
+data/raw/
+data/parquet/
+data/lake/
+data/checkpoints/
+data/outputs/
+data/opt/
+spark-warehouse/
+metastore_db/
+derby.log
+__pycache__/
+.venv/
+*.pyc

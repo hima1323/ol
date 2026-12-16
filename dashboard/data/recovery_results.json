@@ -1,0 +1,34 @@
+{
+ "rows_at_crash": 1740,
+ "catch_up_seconds": 30.6,
+ "with_checkpoint": {
+  "rows": 5000,
+  "expected": 5000,
+  "duplicates": 0,
+  "missing": 0,
+  "distinct_orders": 5000
+ },
+ "checkpoint_lost": {
+  "rows": 10000,
+  "expected": 5000,
+  "duplicates": 5000,
+  "missing": 0,
+  "distinct_orders": 5000
+ },
+ "time_travel": {
+  "good_version": 11,
+  "good": {
+   "rows": 5000,
+   "revenue": 847670.2
+  },
+  "corrupted": {
+   "rows": 353,
+   "revenue": 2725286.61
+  },
+  "restored": {
+   "rows": 5000,
+   "revenue": 847670.2
+  },
+  "restored_ok": true
+ }
+}

@@ -1,0 +1,121 @@
+[
+ {
+  "n": 12353,
+  "state": "RJ",
+  "late_avg": 2.12,
+  "ontime_avg": 4.23,
+  "gap": 2.11
+ },
+ {
+  "n": 1279,
+  "state": "CE",
+  "late_avg": 2.19,
+  "ontime_avg": 4.25,
+  "gap": 2.07
+ },
+ {
+  "n": 946,
+  "state": "PA",
+  "late_avg": 2.1,
+  "ontime_avg": 4.14,
+  "gap": 2.04
+ },
+ {
+  "n": 1593,
+  "state": "PE",
+  "late_avg": 2.26,
+  "ontime_avg": 4.29,
+  "gap": 2.03
+ },
+ {
+  "n": 2080,
+  "state": "DF",
+  "late_avg": 2.4,
+  "ontime_avg": 4.26,
+  "gap": 1.85
+ },
+ {
+  "n": 517,
+  "state": "PB",
+  "late_avg": 2.42,
+  "ontime_avg": 4.27,
+  "gap": 1.84
+ },
+ {
+  "n": 717,
+  "state": "MA",
+  "late_avg": 2.36,
+  "ontime_avg": 4.17,
+  "gap": 1.81
+ },
+ {
+  "n": 5344,
+  "state": "RS",
+  "late_avg": 2.51,
+  "ontime_avg": 4.31,
+  "gap": 1.8
+ },
+ {
+  "n": 1957,
+  "state": "GO",
+  "late_avg": 2.48,
+  "ontime_avg": 4.23,
+  "gap": 1.75
+ },
+ {
+  "n": 701,
+  "state": "MS",
+  "late_avg": 2.62,
+  "ontime_avg": 4.36,
+  "gap": 1.74
+ },
+ {
+  "n": 3547,
+  "state": "SC",
+  "late_avg": 2.61,
+  "ontime_avg": 4.28,
+  "gap": 1.67
+ },
+ {
+  "n": 3256,
+  "state": "BA",
+  "late_avg": 2.52,
+  "ontime_avg": 4.14,
+  "gap": 1.62
+ },
+ {
+  "n": 11355,
+  "state": "MG",
+  "late_avg": 2.65,
+  "ontime_avg": 4.27,
+  "gap": 1.62
+ },
+ {
+  "n": 886,
+  "state": "MT",
+  "late_avg": 2.62,
+  "ontime_avg": 4.24,
+  "gap": 1.62
+ },
+ {
+  "n": 1995,
+  "state": "ES",
+  "late_avg": 2.69,
+  "ontime_avg": 4.24,
+  "gap": 1.54
+ },
+ {
+  "n": 40495,
+  "state": "SP",
+  "late_avg": 2.89,
+  "ontime_avg": 4.32,
+  "gap": 1.43
+ },
+ {
+  "n": 4923,
+  "state": "PR",
+  "late_avg": 2.89,
+  "ontime_avg": 4.3,
+  "gap": 1.41
+ }
+]

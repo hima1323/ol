@@ -1,0 +1,37 @@
+[
+ {
+  "experiment": "broadcast join",
+  "baseline_s": 1.515,
+  "optimised_s": 0.87,
+  "speedup": 1.74,
+  "change": "sort-merge join -> broadcast hint on products and sellers"
+ },
+ {
+  "experiment": "shuffle partitions",
+  "baseline_s": 0.57,
+  "optimised_s": 0.188,
+  "speedup": 3.03,
+  "change": "200 -> 8 partitions"
+ },
+ {
+  "experiment": "cache reused data",
+  "baseline_s": 3.989,
+  "optimised_s": 0.481,
+  "speedup": 8.29,
+  "change": "re-join for each query -> cache() the join once"
+ },
+ {
+  "experiment": "partition pruning",
+  "baseline_s": 0.123,
+  "optimised_s": 0.105,
+  "speedup": 1.17,
+  "change": "scan all files -> partitionBy(order_month), read 1 folder"
+ },
+ {
+  "experiment": "full pipeline",
+  "baseline_s": 5.349,
+  "optimised_s": 1.765,
+  "speedup": 3.03,
+  "change": "AQE + broadcast + right-sized shuffle + pruning"
+ }
+]

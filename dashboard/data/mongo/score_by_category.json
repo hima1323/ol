@@ -1,0 +1,217 @@
+[
+ {
+  "reviews": 1270,
+  "category": "office_furniture",
+  "avg_score": 3.61
+ },
+ {
+  "reviews": 346,
+  "category": "audio",
+  "avg_score": 3.83
+ },
+ {
+  "reviews": 217,
+  "category": "fixed_telephony",
+  "avg_score": 3.88
+ },
+ {
+  "reviews": 372,
+  "category": "home_confort",
+  "avg_score": 3.89
+ },
+ {
+  "reviews": 9332,
+  "category": "bed_bath_table",
+  "avg_score": 3.96
+ },
+ {
+  "reviews": 252,
+  "category": "air_conditioning",
+  "avg_score": 3.98
+ },
+ {
+  "reviews": 479,
+  "category": "home_construction",
+  "avg_score": 4.0
+ },
+ {
+  "reviews": 200,
+  "category": "art",
+  "avg_score": 4.0
+ },
+ {
+  "reviews": 4179,
+  "category": "telephony",
+  "avg_score": 4.0
+ },
+ {
+  "reviews": 6330,
+  "category": "furniture_decor",
+  "avg_score": 4.01
+ },
+ {
+  "reviews": 417,
+  "category": "furniture_living_room",
+  "avg_score": 4.01
+ },
+ {
+  "reviews": 6671,
+  "category": "computers_accessories",
+  "avg_score": 4.02
+ },
+ {
+  "reviews": 274,
+  "category": "market_place",
+  "avg_score": 4.04
+ },
+ {
+  "reviews": 2835,
+  "category": "baby",
+  "avg_score": 4.04
+ },
+ {
+  "reviews": 5607,
+  "category": "watches_gifts",
+  "avg_score": 4.05
+ },
+ {
+  "reviews": 244,
+  "category": "kitchen_dining_laundry_garden_furniture",
+  "avg_score": 4.05
+ },
+ {
+  "reviews": 1057,
+  "category": "consoles_games",
+  "avg_score": 4.05
+ },
+ {
+  "reviews": 2535,
+  "category": "electronics",
+  "avg_score": 4.08
+ },
+ {
+  "reviews": 3879,
+  "category": "auto",
+  "avg_score": 4.09
+ },
+ {
+  "reviews": 736,
+  "category": "construction_tools_construction",
+  "avg_score": 4.09
+ },
+ {
+  "reviews": 234,
+  "category": "home_appliances_2",
+  "avg_score": 4.12
+ },
+ {
+  "reviews": 5821,
+  "category": "housewares",
+  "avg_score": 4.13
+ },
+ {
+  "reviews": 3469,
+  "category": "garden_tools",
+  "avg_score": 4.14
+ },
+ {
+  "reviews": 764,
+  "category": "home_appliances",
+  "avg_score": 4.14
+ },
+ {
+  "reviews": 292,
+  "category": "drinks",
+  "avg_score": 4.15
+ },
+ {
+  "reviews": 627,
+  "category": "small_appliances",
+  "avg_score": 4.15
+ },
+ {
+  "reviews": 232,
+  "category": "construction_tools_lights",
+  "avg_score": 4.16
+ },
+ {
+  "reviews": 7683,
+  "category": "sports_leisure",
+  "avg_score": 4.16
+ },
+ {
+  "reviews": 3603,
+  "category": "cool_stuff",
+  "avg_score": 4.17
+ },
+ {
+  "reviews": 8800,
+  "category": "health_beauty",
+  "avg_score": 4.17
+ },
+ {
+  "reviews": 3870,
+  "category": "toys",
+  "avg_score": 4.17
+ },
+ {
+  "reviews": 624,
+  "category": "musical_instruments",
+  "avg_score": 4.17
+ },
+ {
+  "reviews": 239,
+  "category": "fashion_shoes",
+  "avg_score": 4.18
+ },
+ {
+  "reviews": 1854,
+  "category": "fashion_bags_accessories",
+  "avg_score": 4.18
+ },
+ {
+  "reviews": 233,
+  "category": "industry_commerce_and_business",
+  "avg_score": 4.19
+ },
+ {
+  "reviews": 3146,
+  "category": "perfumery",
+  "avg_score": 4.21
+ },
+ {
+  "reviews": 1704,
+  "category": "pet_shop",
+  "avg_score": 4.23
+ },
+ {
+  "reviews": 2291,
+  "category": "stationery",
+  "avg_score": 4.24
+ },
+ {
+  "reviews": 445,
+  "category": "food",
+  "avg_score": 4.26
+ },
+ {
+  "reviews": 1028,
+  "category": "luggage_accessories",
+  "avg_score": 4.33
+ },
+ {
+  "reviews": 258,
+  "category": "books_technical",
+  "avg_score": 4.36
+ },
+ {
+  "reviews": 225,
+  "category": "food_drink",
+  "avg_score": 4.37
+ },
+ {
+  "reviews": 509,
+  "category": "books_general_interest",
+  "avg_score": 4.46
+ }
+]

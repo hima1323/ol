@@ -1,0 +1,42 @@
+[
+ {
+  "cluster":0,
+  "customers":35830,
+  "recency":147.0,
+  "frequency":1.0,
+  "monetary":69.47,
+  "segment":"Recent one-timers"
+ },
+ {
+  "cluster":1,
+  "customers":26997,
+  "recency":425.0,
+  "frequency":1.0,
+  "monetary":118.75,
+  "segment":"Lapsed one-timers"
+ },
+ {
+  "cluster":2,
+  "customers":2573,
+  "recency":221.0,
+  "frequency":2.0,
+  "monetary":291.03,
+  "segment":"Repeat buyers"
+ },
+ {
+  "cluster":3,
+  "customers":27729,
+  "recency":174.0,
+  "frequency":1.0,
+  "monetary":319.63,
+  "segment":"Big spenders"
+ },
+ {
+  "cluster":4,
+  "customers":228,
+  "recency":202.0,
+  "frequency":3.4,
+  "monetary":506.79,
+  "segment":"Loyal (3+ orders)"
+ }
+]
