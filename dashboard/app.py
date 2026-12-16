@@ -289,123 +289,129 @@ with tab_live:
 
 # ---------- sales ----------
 with tab_sales:
-    gmv = jload("sql/monthly_gmv.json")
-    if not gmv.empty:
-        gmv = gmv[(gmv.order_month >= "2017-01") & (gmv.order_month <= "2018-08")]
-        fig = px.line(gmv, x="order_month", y="gmv", markers=True, title="Monthly revenue (GMV), Jan 2017 to Aug 2018",
-                      labels={"order_month": "", "gmv": "GMV (R$)"})
-        fig.update_traces(line_color=ui.ACCENT, line_width=3)
-        chart(fig, ui.H_SM)
-    l, r = st.columns(2, gap="large")
-    rbs = jload("sql/revenue_by_state.json")
-    if not rbs.empty:
-        d = rbs[rbs.state.isin(states)].head(top_n)
-        with l:
-            chart(px.bar(d, x="state", y="revenue", hover_data=["orders", "avg_order_value"], text_auto=".3s",
-                         title=f"Revenue by state (top {top_n}, delivered orders)",
-                         labels={"state": "", "revenue": "Revenue (R$)"}), ui.H_MD)
-    late = jload("sql/late_delivery_by_state.json")
-    if not late.empty:
-        d = late[late.state.isin(states)].sort_values("late_pct", ascending=False).head(top_n)
-        fig = px.bar(d, x="state", y="late_pct", hover_data=["avg_days", "delivered"], text_auto=".1f",
-                     title=f"Share of deliveries that arrived late (top {top_n} states)",
-                     labels={"state": "", "late_pct": "Late (%)"})
-        fig.update_traces(marker_color=ui.WARN)
-        with r:
-            chart(fig, ui.H_MD)
-
-        st.markdown("#### Delivery time vs. lateness")
-        d2 = late[late.state.isin(states)].assign(name=lambda x: x.state.map(STATE_NAMES))
-        fig = px.scatter(d2, x="avg_days", y="late_pct", size="delivered", text="state", hover_name="name",
-                         size_max=48, hover_data={"delivered": ":,", "state": False},
-                         labels={"avg_days": "Average days from purchase to delivery", "late_pct": "Late (%)"},
-                         title="States with longer delivery times tend to see more late orders (bubble size = orders)")
-        fig.update_traces(marker=dict(color=ui.ACCENT, opacity=0.55, line=dict(width=1, color="white")),
-                          textposition="top center", textfont=dict(size=11))
-        chart(fig, ui.H_LG)
-
-    topc = jload("sql/top_categories.json")
-    if not topc.empty:
-        st.markdown("#### Best-selling categories")
-        topc = topc.assign(category=topc.category.map(ui.pretty),
-                           share=topc.revenue / topc.revenue.max(),
-                           avg_price=topc.revenue / topc.items_sold)
-        st.dataframe(topc[["category", "revenue", "share", "items_sold", "avg_price"]], hide_index=True,
-                     width="stretch", column_config={
-                         "category": "Category",
-                         "revenue": st.column_config.NumberColumn("Revenue", format="R$ %.0f"),
-                         "share": st.column_config.ProgressColumn("vs. top category", min_value=0, max_value=1,
-                                                                  format="percent"),
-                         "items_sold": st.column_config.NumberColumn("Items sold", format="%d"),
-                         "avg_price": st.column_config.NumberColumn("Avg item price", format="R$ %.2f"),
-                     })
-
-    st.markdown("#### How customers pay")
-    pay = jload("sql/payment_mix.json")
-    l, r = st.columns([2, 3], gap="large")
-    if not pay.empty:
-        pay = pay.assign(method=pay.payment_type.str.replace("_", " ").str.capitalize())
-        fig = px.pie(pay, names="method", values="value", hole=0.6, title="Share of payment value")
-        fig.update_traces(textinfo="percent+label", showlegend=False)
-        with l:
+    section = st.segmented_control("Section", ["Revenue & delivery", "Categories & payments", "Trends"],
+                                   default="Revenue & delivery", key="sales_section", label_visibility="collapsed")
+    section = section or "Revenue & delivery"
+    if section == "Revenue & delivery":
+        gmv = jload("sql/monthly_gmv.json")
+        if not gmv.empty:
+            gmv = gmv[(gmv.order_month >= "2017-01") & (gmv.order_month <= "2018-08")]
+            fig = px.line(gmv, x="order_month", y="gmv", markers=True, title="Monthly revenue (GMV), Jan 2017 to Aug 2018",
+                          labels={"order_month": "", "gmv": "GMV (R$)"})
+            fig.update_traces(line_color=ui.ACCENT, line_width=3)
             chart(fig, ui.H_SM)
-        with r:
-            st.dataframe(pay[["method", "payments", "value", "avg_installments"]], hide_index=True, width="stretch",
-                         column_config={
-                             "method": "Method",
-                             "payments": st.column_config.NumberColumn("Payments", format="%d"),
-                             "value": st.column_config.NumberColumn("Value", format="R$ %.0f"),
-                             "avg_installments": st.column_config.NumberColumn("Avg instalments", format="%.1f"),
+        l, r = st.columns(2, gap="large")
+        rbs = jload("sql/revenue_by_state.json")
+        if not rbs.empty:
+            d = rbs[rbs.state.isin(states)].head(top_n)
+            with l:
+                chart(px.bar(d, x="state", y="revenue", hover_data=["orders", "avg_order_value"], text_auto=".3s",
+                             title=f"Revenue by state (top {top_n}, delivered orders)",
+                             labels={"state": "", "revenue": "Revenue (R$)"}), ui.H_MD)
+        late = jload("sql/late_delivery_by_state.json")
+        if not late.empty:
+            d = late[late.state.isin(states)].sort_values("late_pct", ascending=False).head(top_n)
+            fig = px.bar(d, x="state", y="late_pct", hover_data=["avg_days", "delivered"], text_auto=".1f",
+                         title=f"Share of deliveries that arrived late (top {top_n} states)",
+                         labels={"state": "", "late_pct": "Late (%)"})
+            fig.update_traces(marker_color=ui.WARN)
+            with r:
+                chart(fig, ui.H_MD)
+
+            st.markdown("#### Delivery time vs. lateness")
+            d2 = late[late.state.isin(states)].assign(name=lambda x: x.state.map(STATE_NAMES))
+            fig = px.scatter(d2, x="avg_days", y="late_pct", size="delivered", text="state", hover_name="name",
+                             size_max=48, hover_data={"delivered": ":,", "state": False},
+                             labels={"avg_days": "Average days from purchase to delivery", "late_pct": "Late (%)"},
+                             title="States with longer delivery times tend to see more late orders (bubble size = orders)")
+            fig.update_traces(marker=dict(color=ui.ACCENT, opacity=0.55, line=dict(width=1, color="white")),
+                              textposition="top center", textfont=dict(size=11))
+            chart(fig, ui.H_LG)
+
+    if section == "Categories & payments":
+        topc = jload("sql/top_categories.json")
+        if not topc.empty:
+            st.markdown("#### Best-selling categories")
+            topc = topc.assign(category=topc.category.map(ui.pretty),
+                               share=topc.revenue / topc.revenue.max(),
+                               avg_price=topc.revenue / topc.items_sold)
+            st.dataframe(topc[["category", "revenue", "share", "items_sold", "avg_price"]], hide_index=True,
+                         width="stretch", column_config={
+                             "category": "Category",
+                             "revenue": st.column_config.NumberColumn("Revenue", format="R$ %.0f"),
+                             "share": st.column_config.ProgressColumn("vs. top category", min_value=0, max_value=1,
+                                                                      format="percent"),
+                             "items_sold": st.column_config.NumberColumn("Items sold", format="%d"),
+                             "avg_price": st.column_config.NumberColumn("Avg item price", format="R$ %.2f"),
                          })
-            ui.insight("<b>Cards carry the business.</b> Credit cards pay for about 78% of the value, "
-                       "usually split into 3 to 4 instalments; boleto (bank slip) is the main alternative.")
 
-    sellers = jload("sql/top_sellers_per_state.json")
-    if not sellers.empty:
-        st.markdown("#### Top seller in each of the 10 biggest seller states")
-        ui.note("SparkSQL window function: RANK() over revenue, partitioned by seller state.")
-        s = sellers.assign(seller=sellers.seller_id.str[:8] + "…").sort_values("revenue", ascending=False)
-        fig = px.bar(s, x="revenue", y="state", orientation="h", text="seller", hover_data=["seller_id"],
-                     labels={"revenue": "Revenue (R$)", "state": ""})
-        fig.update_yaxes(autorange="reversed")
-        fig.update_traces(textposition="inside", insidetextanchor="start", marker_color=ui.ACCENT)
+        st.markdown("#### How customers pay")
+        pay = jload("sql/payment_mix.json")
+        l, r = st.columns([2, 3], gap="large")
+        if not pay.empty:
+            pay = pay.assign(method=pay.payment_type.str.replace("_", " ").str.capitalize())
+            fig = px.pie(pay, names="method", values="value", hole=0.6, title="Share of payment value")
+            fig.update_traces(textinfo="percent+label", showlegend=False)
+            with l:
+                chart(fig, ui.H_SM)
+            with r:
+                st.dataframe(pay[["method", "payments", "value", "avg_installments"]], hide_index=True, width="stretch",
+                             column_config={
+                                 "method": "Method",
+                                 "payments": st.column_config.NumberColumn("Payments", format="%d"),
+                                 "value": st.column_config.NumberColumn("Value", format="R$ %.0f"),
+                                 "avg_installments": st.column_config.NumberColumn("Avg instalments", format="%.1f"),
+                             })
+                ui.insight("<b>Cards carry the business.</b> Credit cards pay for about 78% of the value, "
+                           "usually split into 3 to 4 instalments; boleto (bank slip) is the main alternative.")
+
+        sellers = jload("sql/top_sellers_per_state.json")
+        if not sellers.empty:
+            st.markdown("#### Top seller in each of the 10 biggest seller states")
+            ui.note("SparkSQL window function: RANK() over revenue, partitioned by seller state.")
+            s = sellers.assign(seller=sellers.seller_id.str[:8] + "…").sort_values("revenue", ascending=False)
+            fig = px.bar(s, x="revenue", y="state", orientation="h", text="seller", hover_data=["seller_id"],
+                         labels={"revenue": "Revenue (R$)", "state": ""})
+            fig.update_yaxes(autorange="reversed")
+            fig.update_traces(textposition="inside", insidetextanchor="start", marker_color=ui.ACCENT)
+            chart(fig, ui.H_SM)
+
+    if section == "Trends":
+        st.markdown("#### Category trend detection")
+        ui.note("Spark fits a linear slope to each category's revenue over the last six months; "
+                "a slope above +5% of mean monthly revenue counts as rising, below -5% as falling.")
+        tr = pq("category_trends").assign(category=lambda d: d.category.map(ui.pretty))
+        counts = tr.trend.value_counts()
+        c = st.columns(3)
+        c[0].metric("Rising categories", int(counts.get("rising", 0)))
+        c[1].metric("Stable categories", int(counts.get("stable", 0)))
+        c[2].metric("Falling categories", int(counts.get("falling", 0)))
+        show_all = st.toggle("Show every category", help="Off: the 8 fastest-rising and 8 fastest-falling only.")
+        d = tr.sort_values("slope_pct")
+        if not show_all:
+            d = pd.concat([d.head(8), d.tail(8)]).drop_duplicates("category")
+        fig = px.bar(d, x="slope_pct", y="category", color="trend", orientation="h", text_auto=".0f",
+                     color_discrete_map=ui.TREND, category_orders={"trend": ["rising", "stable", "falling"]},
+                     title="Fastest-moving categories over the last six months" if not show_all else "All categories",
+                     labels={"slope_pct": "Trend slope (% of mean revenue per month)", "category": "", "trend": ""})
+        fig.add_vline(x=0, line_color=ui.MUTED)
+        fig.update_yaxes(categoryorder="array", categoryarray=d.category.tolist())  # biggest riser on top
+        fig.update_traces(textposition="outside", cliponaxis=False)
+        chart(fig, 24 * len(d) + 110)
+        mon = pq("category_monthly")
+        cats = sorted(mon.category.unique())
+        pick = st.selectbox("Look at one category", cats, format_func=ui.pretty,
+                            index=cats.index("health_beauty") if "health_beauty" in cats else 0)
+        m = mon[mon.category == pick].sort_values("order_month")
+        fig = px.line(m, x="order_month", y=["revenue", "ma3"], markers=True,
+                      title=f"{ui.pretty(pick)}: monthly revenue and 3-month average",
+                      labels={"order_month": "", "value": "Revenue (R$)", "variable": ""})
+        fig.for_each_trace(lambda t: t.update(name={"revenue": "Monthly revenue", "ma3": "3-month average"}[t.name]))
+        spikes = m[m.spike]
+        if len(spikes):
+            fig.add_scatter(x=spikes.order_month, y=spikes.revenue, mode="markers",
+                            marker=dict(size=14, symbol="star", color=ui.WARN), name="Spike (z > 2)")
         chart(fig, ui.H_SM)
-
-    st.markdown("#### Category trend detection")
-    ui.note("Spark fits a linear slope to each category's revenue over the last six months; "
-            "a slope above +5% of mean monthly revenue counts as rising, below -5% as falling.")
-    tr = pq("category_trends").assign(category=lambda d: d.category.map(ui.pretty))
-    counts = tr.trend.value_counts()
-    c = st.columns(3)
-    c[0].metric("Rising categories", int(counts.get("rising", 0)))
-    c[1].metric("Stable categories", int(counts.get("stable", 0)))
-    c[2].metric("Falling categories", int(counts.get("falling", 0)))
-    show_all = st.toggle("Show every category", help="Off: the 8 fastest-rising and 8 fastest-falling only.")
-    d = tr.sort_values("slope_pct")
-    if not show_all:
-        d = pd.concat([d.head(8), d.tail(8)]).drop_duplicates("category")
-    fig = px.bar(d, x="slope_pct", y="category", color="trend", orientation="h", text_auto=".0f",
-                 color_discrete_map=ui.TREND, category_orders={"trend": ["rising", "stable", "falling"]},
-                 title="Fastest-moving categories over the last six months" if not show_all else "All categories",
-                 labels={"slope_pct": "Trend slope (% of mean revenue per month)", "category": "", "trend": ""})
-    fig.add_vline(x=0, line_color=ui.MUTED)
-    fig.update_yaxes(categoryorder="array", categoryarray=d.category.tolist())  # biggest riser on top
-    fig.update_traces(textposition="outside", cliponaxis=False)
-    chart(fig, 24 * len(d) + 110)
-    mon = pq("category_monthly")
-    cats = sorted(mon.category.unique())
-    pick = st.selectbox("Look at one category", cats, format_func=ui.pretty,
-                        index=cats.index("health_beauty") if "health_beauty" in cats else 0)
-    m = mon[mon.category == pick].sort_values("order_month")
-    fig = px.line(m, x="order_month", y=["revenue", "ma3"], markers=True,
-                  title=f"{ui.pretty(pick)}: monthly revenue and 3-month average",
-                  labels={"order_month": "", "value": "Revenue (R$)", "variable": ""})
-    fig.for_each_trace(lambda t: t.update(name={"revenue": "Monthly revenue", "ma3": "3-month average"}[t.name]))
-    spikes = m[m.spike]
-    if len(spikes):
-        fig.add_scatter(x=spikes.order_month, y=spikes.revenue, mode="markers",
-                        marker=dict(size=14, symbol="star", color=ui.WARN), name="Spike (z > 2)")
-    chart(fig, ui.H_SM)
 
 # ---------- customers ----------
 with tab_cust:
