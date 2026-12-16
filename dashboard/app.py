@@ -119,11 +119,23 @@ with st.sidebar:
                     "- Filters here apply to the state charts, the customer sample and the order tables.")
     st.markdown(f"[Source code on GitHub]({REPO})")
 
+def replay_meta(t):
+    """One line on what this run covered, e.g. '99,441 orders from Sep 2016 to Sep 2018, replayed in 4 min 42 s'."""
+    try:
+        secs = (pd.Timestamp(t["last_event"]) - pd.Timestamp(t["first_event"])).total_seconds()
+        rate = t["orders"] / secs
+        return (f"{t['orders']:,} orders placed Sep 2016 to Sep 2018 · replayed through Kafka in "
+                f"{int(secs // 60)} min {int(secs % 60)} s (about {rate:,.0f} orders/s)")
+    except Exception:
+        return ""
+
+
 # ---------- header ----------
 ui.hero("Olist real-time e-commerce analytics",
         "Orders stream through Kafka into Spark and land in Delta Lake; SparkSQL, MongoDB and MLlib answer "
         "the business questions below.",
-        ["Kafka", "Spark Structured Streaming", "Delta Lake", "SparkSQL", "MongoDB", "Spark MLlib", "Streamlit + Plotly"])
+        ["Kafka", "Spark Structured Streaming", "Delta Lake", "SparkSQL", "MongoDB", "Spark MLlib", "Streamlit + Plotly"],
+        meta=replay_meta(totals))
 
 tab_over, tab_live, tab_sales, tab_cust, tab_rev, tab_ops = st.tabs(
     ["Overview", "Live stream", "Sales & trends", "Customers", "Reviews", "Performance & recovery"])

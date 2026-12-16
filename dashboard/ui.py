@@ -51,6 +51,7 @@ h1, h2, h3 {letter-spacing: -0.01em;}
   background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%); border: 1px solid #DBEAFE;}
 .hero h1 {font-size: 1.9rem; margin: 0 0 4px 0; color: #0F172A;}
 .hero p {color: #334155; margin: 0; font-size: 1rem;}
+.hero .meta {color: #475569; font-size: 0.85rem; margin-top: 6px;}
 .pill {display: inline-block; padding: 2px 10px; margin: 8px 6px 0 0; border-radius: 999px;
   background: #FFFFFF; border: 1px solid #CBD5E1; color: #1E293B; font-size: 0.8rem; font-weight: 500;}
 .insight {border-left: 4px solid #2563EB; background: #F8FAFC; padding: 10px 14px; border-radius: 6px;
@@ -79,9 +80,11 @@ def apply():
     st.markdown(CSS, unsafe_allow_html=True)
 
 
-def hero(title, subtitle, pills):
+def hero(title, subtitle, pills, meta=""):
     chips = "".join(f'<span class="pill">{p}</span>' for p in pills)
-    st.markdown(f'<div class="hero"><h1>{title}</h1><p>{subtitle}</p>{chips}</div>', unsafe_allow_html=True)
+    meta_html = f'<div class="meta">{meta}</div>' if meta else ""
+    st.markdown(f'<div class="hero"><h1>{title}</h1><p>{subtitle}</p>{meta_html}{chips}</div>',
+                unsafe_allow_html=True)
 
 
 def insight(text):
