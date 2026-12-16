@@ -535,7 +535,8 @@ with tab_rev:
                         line=dict(color=ui.ACCENT, width=3), secondary_y=True)
         fig.update_layout(title="Reviews per month and average score")
         fig.update_yaxes(title_text="Reviews", secondary_y=False)
-        fig.update_yaxes(title_text="Average stars", range=[3, 5], secondary_y=True, showgrid=False)
+        fig.update_yaxes(title_text="Average stars", range=[3, 5], dtick=0.5, tickformat=".1f",
+                         secondary_y=True, showgrid=False)
         chart(fig, ui.H_SM)
         worst = mr.loc[mr.avg_score.idxmin()]
         ui.insight(f"<b>The weakest month was {pd.Timestamp(worst.month).strftime('%B %Y')}</b> at "
@@ -608,6 +609,7 @@ with tab_ops:
         fig.update_traces(marker_color=[ui.ACCENT if e == "full pipeline" else ui.NEUTRAL for e in d.experiment],
                           textposition="outside")
         fig.add_vline(x=1, line_dash="dot", line_color=ui.MUTED)
+        fig.update_xaxes(range=[0, d.speedup.max() * 1.18])  # room for the outside labels
         chart(fig, ui.H_SM)
         WHY = {"broadcast join": "Ships the small products and sellers tables to every executor, so the big table never shuffles.",
                "shuffle partitions": "The default 200 partitions are mostly tiny tasks on one machine; 8 is two per core.",
@@ -633,7 +635,8 @@ with tab_ops:
                 "and once more with the checkpoint deleted.")
         w, n = rec["with_checkpoint"], rec["checkpoint_lost"]
         c = st.columns(4)
-        c[0].metric("Rows when killed", f"{rec['rows_at_crash']:,} / {w['expected']:,}")
+        c[0].metric("Rows when killed", f"{rec['rows_at_crash']:,}",
+                    help=f"Rows in the sink when the job was killed, out of {w['expected']:,} expected.")
         c[1].metric("Rows after restart", f"{w['rows']:,}", "exactly once", delta_color="off")
         c[2].metric("Catch-up time", f"{rec.get('catch_up_seconds', 0):.0f} s")
         c[3].metric("Without checkpoint", f"{n['duplicates']:,} duplicates")
